@@ -8,6 +8,12 @@
 - **GitHub Pages:** https://mohamed99900-spec.github.io/emtehen-nafsak/
 - **تحميل التطبيقات APK:** https://apk.mofarag.workers.dev
 
+## التطبيق الموحّد (كل المواد في تطبيق واحد)
+
+- ويب: https://emtehen.mofarag.workers.dev
+- الملف: `merged/index.html` (قايمة مواد في الأول، وكل مادة بهيكلها وبنك أسئلتها وامتحاناتها وشهادتها)
+- إعادة البناء: `python3 merged/build_merged.py` (يقرأ الفولدرات العشرة ويجمعها من غير تغيير أي سؤال)
+
 ## المواد
 
 | المادة | الفولدر | الأسئلة | الدروس | لينك الويب |
