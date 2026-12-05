@@ -11,8 +11,11 @@
 ## التطبيق الموحّد (كل المواد في تطبيق واحد)
 
 - ويب: https://emtehen.mofarag.workers.dev
-- الملف: `merged/index.html` (قايمة مواد في الأول، وكل مادة بهيكلها وبنك أسئلتها وامتحاناتها وشهادتها)
-- إعادة البناء: `python3 merged/build_merged.py` (يقرأ الفولدرات العشرة ويجمعها من غير تغيير أي سؤال)
+- الصفحة: `merged/index.html` (قايمة مواد في الأول، وكل مادة بهيكلها وبنك أسئلتها وامتحاناتها وشهادتها) — نفس بايتات الموقع الحية، sha256 `157e0083fe9b4ca1ec135c7bca31fafc2365b3b9d97af8aed39126859b736d0b`
+- الكود: `merged/app.js` + `merged/index.template.html` (الهيكل والـCSS)
+- الداتا: `merged/data/subjects.json` والمواد في `merged/data/bank.<مادة>.json`
+- الـWorker: `merged/worker/index.mjs` مع `merged/wrangler.toml`
+- إعادة البناء: `cd merged && python3 build.py` — بيجمع الأجزاء ويطلع `index.html` مطابق للـsha، ولو طلع `DIFF` يبقى فيه حاجة اتغيرت
 
 ## المواد
 

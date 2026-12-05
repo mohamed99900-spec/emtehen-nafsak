@@ -1,0 +1,10 @@
+app.js
+app.css
+build.py
+index.template.html
+LIVE_SHA256
+README.md
+wrangler.toml
+data/
+worker/
+.assetsignore
