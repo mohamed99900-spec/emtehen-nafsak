@@ -35,6 +35,22 @@ ALL=BANK;
 let S={name:'',attempts:[],cur:null};
 function load(){S.name=LS.get('imt_name','');S.attempts=ACTIVE?LS.get('imt_att_'+ACTIVE,[]):[];}
 function save(){LS.set('imt_name',S.name);if(ACTIVE)LS.set('imt_att_'+ACTIVE,S.attempts);}
+/* ================= mistakes notebook ================= */
+/* Every wrong answer goes into a per-subject notebook (qid -> weight). Answer the
+   same question right and it drops out, so the list shrinks as the student improves. */
+function mistAll(){return ACTIVE?LS.get('imt_mist_'+ACTIVE,{}):{};}
+function mistSave(m){if(ACTIVE)LS.set('imt_mist_'+ACTIVE,m);}
+function mistPool(){const m=mistAll();return BANK_ALL.filter(q=>q.subject===ACTIVE&&m[q.id]>0);}
+function mistUpdate(qs,ans){
+  const m=mistAll();
+  qs.forEach((q,i)=>{
+    const ok=ans[i]===q.answer, cur=m[q.id]||0;
+    if(!ok)m[q.id]=Math.min(3,cur+1);
+    else if(cur>0){if(cur<=1)delete m[q.id];else m[q.id]=cur-1;}
+  });
+  mistSave(m);
+}
+
 function go(id){$$('.screen').forEach(s=>s.classList.remove('on'));const el=$('#'+id);el.classList.add('on');window.scrollTo(0,0);document.body.dataset.scr=id;}
 
 /* seeded shuffle */
@@ -105,6 +121,18 @@ function renderHome(){
     <div class="t"><h3>الامتحان الشامل</h3><p>${ar(Math.min(80,ALL.length))} سؤال اختيار من متعدد على المنهج كله</p></div>
     <div class="badge ${fb!==null?'done':''}">${fb!==null?ar(fb)+'٪':'ابدأ'}</div></div></div>`;
   $('#finalGo').onclick=()=>startExam('final');
+  // mistakes notebook card
+  const mc=$('#mistCard');
+  if(mc){
+    const mn=mistPool().length, mb=bestOf('mistakes');
+    if(!mn){mc.innerHTML='';}
+    else{
+      mc.innerHTML=`<div class="card unit open"><div class="head" id="mistGo"><div class="dot"></div>
+        <div class="t"><h3>أخطائي</h3><p>${ar(mn)} سؤالًا غلطت فيه${mb!==null?' · أفضل نتيجة '+ar(mb)+'٪':''}</p></div>
+        <div class="badge">${mb!==null?ar(mb)+'٪':'ذاكرها'}</div></div></div>`;
+      $('#mistGo').onclick=()=>startExam('mistakes');
+    }
+  }
   // unit exams
   const ue=$('#unitExams');ue.innerHTML='';
   UNITS.forEach(u=>{
@@ -157,12 +185,14 @@ function poolFor(key,lesson){
     return seeded(u?u.lessons.flatMap(l=>l.pool):[],7);
   }
   if(key.startsWith('review:')) return lesson.pool.slice();
+  if(key==='mistakes') return seeded(mistPool(),11);
   return seeded(ALL,3);
 }
 function examTitle(key,lesson){
   if(key.startsWith('lesson:')) return lesson.title+' — امتحان '+ar((+key.split(':')[2])||1);
   if(key.startsWith('unit:')) return 'امتحان '+key.slice(5);
   if(key.startsWith('review:')) return 'مراجعة '+lesson.title;
+  if(key==='mistakes') return 'امتحان الأخطاء';
   return 'الامتحان الشامل';
 }
 function startExam(key,lesson,review){
@@ -242,6 +272,7 @@ function submit(auto){
   const rec={id:'A'+Date.now(),key:E.key,title:E.title,scope:E.scope,score:correct,total,pct,
     date:Date.now(),serial:'IMT-'+String(Date.now()).slice(-6)+'-'+Math.floor(Math.random()*900+100)};
   E.result=rec;
+  mistUpdate(E.qs,E.ans);
   S.attempts.unshift(rec);save();
   renderResult(rec,auto);
   go('result');

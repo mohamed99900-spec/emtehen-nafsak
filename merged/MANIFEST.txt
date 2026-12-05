@@ -1,8 +1,8 @@
 ./.assetsignore                   108  7e8ef3dfbca885fd
-./LIVE_SHA256                      65  59241c07b8a07934
-./README.md                      2237  e755bf034e5dc88c
+./LIVE_SHA256                      65  107702605fd81549
+./README.md                      2821  6e29593758307f91
 ./app.css                      243184  318e46b45d0ae7f9
-./app.js                        25945  21dbb42d2e10dc5f
+./app.js                        27354  e12e8fc1f5751919
 ./build.py                       1487  ee35b9c4e490d057
 ./data/bank.ac.json            133458  0a735eaad3f3c9f7
 ./data/bank.ar.json            115378  f327f70e5f8546c9
@@ -15,7 +15,7 @@
 ./data/bank.pr.json            178097  762e0f9ea067e263
 ./data/bank.psych.json         345839  13aa4c82ec0df26d
 ./data/subjects.json             2355  f5b55418d178d9ea
-./index.html                  2439818  157e0083fe9b4ca1
-./index.template.html          284671  ad0ebc7ceaf4b40a
+./index.html                  2441261  c6f68cf52c27598c
+./index.template.html          284705  00d291f289a1cf26
 ./worker/index.mjs                524  d879fc0ad189d0ab
 ./wrangler.toml                   199  ae32708cf1e9821b
