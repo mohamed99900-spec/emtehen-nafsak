@@ -58,7 +58,7 @@ function liveStoreKey(){return 'imt_live_'+(ACTIVE||'');}
 function saveLive(){
   if(!E||E.review||E.practice||!E.qs||!E.qs.length)return;
   try{LS.set(liveStoreKey(),{key:E.key,scope:E.scope,title:E.title,ids:E.qs.map(q=>q.id),
-    ans:E.ans.slice(),i:E.i,left:E.left,started:E.started,paused:!!E.paused,ts:Date.now()});}catch(e){}
+    ans:E.ans.slice(),flags:(E.flags||[]).slice(),i:E.i,left:E.left,started:E.started,paused:!!E.paused,ts:Date.now()});}catch(e){}
 }
 function clearLive(){try{LS.set(liveStoreKey(),null);}catch(e){}}
 function findQ(id){return BANK_ALL.find(q=>q.id===id)||ALL.find(q=>q.id===id);}
@@ -74,7 +74,8 @@ function resumeExam(){
   const L=loadLive();if(!L)return;
   const d=L.d,qs=L.qs;
   E={key:d.key,title:d.title,qs,ans:d.ans.slice(),i:Math.min(d.i||0,qs.length-1),review:false,
-     secs:Math.round(qs.length*72),left:L.left,started:d.started,scope:d.scope||'',paused:!!d.paused};
+     secs:Math.round(qs.length*72),left:L.left,started:d.started,scope:d.scope||'',paused:!!d.paused,
+     flags:(d.flags&&d.flags.length===qs.length)?d.flags.slice():new Array(qs.length).fill(false)};
   clearInterval(TICK);TICK=setInterval(tick,1000);
   $('#qType').textContent='اختيار من متعدد';
   renderQ();go('exam');updateTimer();saveLive();pauseSync();
@@ -530,6 +531,7 @@ function startExam(key,lesson,review){
   if(!qs.length)return;
   const pr=key.startsWith('practice:');
   E={key,title:examTitle(key,lesson),qs,ans:new Array(qs.length).fill(-1),i:0,review:!!review,practice:pr,notimer:pr,
+     flags:new Array(qs.length).fill(false),
      secs:(review||pr)?0:(key==='quick'?360:Math.round(qs.length*72)),left:(review||pr)?0:(key==='quick'?360:Math.round(qs.length*72)),started:Date.now(),scope:lesson?lesson.key:''};
   clearLive();saveLive();
   if(!review&&!pr){clearInterval(TICK);TICK=setInterval(tick,1000);}
@@ -566,7 +568,11 @@ function updateTimer(){
 }
 function renderQ(){
   const q=E.qs[E.i];
-  $('#qNum').textContent=(E.review?'سؤال ':'سؤال ')+ar(E.i+1)+' من '+ar(E.qs.length);
+  const fOn=!!(E.flags&&E.flags[E.i]);
+  $('#qNum').innerHTML='<span>'+(E.review?'سؤال ':'سؤال ')+ar(E.i+1)+' من '+ar(E.qs.length)+'</span>'+
+    (E.review?'':'<button type="button" id="qFlag" style="float:left;font-family:inherit;font-size:11px;padding:3px 9px;border-radius:999px;cursor:pointer;border:1px solid '+(fOn?'transparent':'rgba(232,200,122,.28)')+';'+(fOn?'background:linear-gradient(135deg,#f7e7a8,#c9a227);color:#231a05;':'background:rgba(255,255,255,.04);color:#f5f1e6;')+'">'+(fOn?'معلّم ✓':'علّم')+'</button>');
+  const fbtn=$('#qFlag');
+  if(fbtn)fbtn.onclick=()=>{if(!E.flags)E.flags=new Array(E.qs.length).fill(false);E.flags[E.i]=!E.flags[E.i];renderQ();saveLive();};
   $('#qStem').textContent=q.stem;
   $('#qCount').textContent=q.lesson;
   $('#pfill').style.width=((E.i+1)/E.qs.length*100)+'%';
@@ -587,7 +593,7 @@ function renderQ(){
     opts.appendChild(d);
   });
   const dots=$('#qDots');dots.innerHTML='';
-  E.qs.forEach((_,ix)=>{const i=document.createElement('i');if(E.ans[ix]>=0)i.className='d';dots.appendChild(i);});
+  E.qs.forEach((_,ix)=>{const i=document.createElement('i');if(E.ans[ix]>=0)i.className='d';if(E.flags&&E.flags[ix])i.style.boxShadow='0 0 0 1.5px rgba(232,200,122,.85)';dots.appendChild(i);});
   $('#prevBtn').disabled=E.i===0;
   $('#nextBtn').textContent=E.i===E.qs.length-1?(E.review?'إنهاء':'تسليم الامتحان'):'التالي';
 }
