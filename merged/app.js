@@ -395,6 +395,12 @@ function renderResult(rec,auto){
   });
   $('#certBtn').onclick=()=>showCert(rec);
   $('#againBtn').onclick=()=>{const l=LESSONS.find(x=>x.key===E.scope);startExam(E.key,l);};
+  const mb=$('#mistBtn');
+  if(mb){
+    const mn=mistPool().length;
+    if(mn){mb.style.display='';mb.textContent='امتحن أخطائي ('+ar(mn)+')';mb.onclick=()=>startExam('mistakes');}
+    else{mb.style.display='none';}
+  }
 }
 $('#resHome').onclick=()=>{renderHome();go('home');};
 

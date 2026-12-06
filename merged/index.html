@@ -191,8 +191,10 @@ input[type=text]:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 
 .ringtxt .l{font-size:11px;color:var(--muted);margin-top:2px}
 .resinfo{min-width:0}
 .verdict{font-family:'Kufi';font-size:18px;line-height:1.45}
-.resbtns{display:flex;gap:9px;margin-top:12px;max-width:520px}
-.resbtns .btn.ghost{flex:0 0 34%}
+.resbtns{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px;max-width:520px}
+.resbtns .btn{flex:1 1 0;min-width:0;white-space:nowrap;font-size:14px;padding:12px 8px}
+.resbtns .btn.ghost{flex:1 1 0}
+#certBtn{flex:1.5 1 0}
 .rev{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px;text-align:right}
 .revq{padding:13px;border-radius:14px;border:1px solid rgba(232,200,122,.12);background:rgba(255,255,255,.02);margin:0}
 .revq .st{font-size:11.5px;color:var(--muted);margin-bottom:5px;display:flex;justify-content:space-between;gap:8px}
@@ -444,6 +446,7 @@ input[type=text]:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 
         <div class="resbtns">
           <button class="btn" id="certBtn">استلم شهادتك</button>
           <button class="btn ghost" id="againBtn">إعادة</button>
+          <button class="btn ghost" id="mistBtn" style="display:none">امتحن أخطائي</button>
         </div>
         <div class="hint" id="certHint" style="margin-top:10px"></div>
       </div>
@@ -882,6 +885,12 @@ function renderResult(rec,auto){
   });
   $('#certBtn').onclick=()=>showCert(rec);
   $('#againBtn').onclick=()=>{const l=LESSONS.find(x=>x.key===E.scope);startExam(E.key,l);};
+  const mb=$('#mistBtn');
+  if(mb){
+    const mn=mistPool().length;
+    if(mn){mb.style.display='';mb.textContent='امتحن أخطائي ('+ar(mn)+')';mb.onclick=()=>startExam('mistakes');}
+    else{mb.style.display='none';}
+  }
 }
 $('#resHome').onclick=()=>{renderHome();go('home');};
 
