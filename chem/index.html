@@ -341,6 +341,7 @@ input[type=text]:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 
             <div class="stat"><div class="v" id="stCerts">٠</div><div class="k">شهادة</div></div>
           </div>
         </div>
+        <div id="planCard"></div>
         <div class="sect"><h2>الامتحان الشامل</h2></div>
         <div id="finalCard"></div>
         <div id="resumeCard"></div>
@@ -549,6 +550,36 @@ function applyFS(){
 }
 function cycleFS(){LS.set('imt_fs',(fsIdx()+1)%FS.length);applyFS();}
 
+/* ================= today's plan ================= */
+/* The three lessons worth starting with: weakest tried lessons first, then untouched ones. */
+function bestLesson(l){
+  const pre='lesson:'+l.key+':';
+  const rows=S.attempts.filter(a=>String(a.key||'').indexOf(pre)===0);
+  return rows.length?Math.max(...rows.map(pctOf)):null;
+}
+function planItems(){
+  const rows=LESSONS.map(l=>({l,best:bestLesson(l)}));
+  const weak=rows.filter(r=>r.best!==null&&r.best<70).sort((a,b)=>a.best-b.best);
+  const fresh=rows.filter(r=>r.best===null);
+  return weak.concat(fresh).slice(0,3);
+}
+function renderPlan(){
+  const pc=$('#planCard');
+  if(!pc)return;
+  const items=planItems();
+  if(!items.length){pc.innerHTML='';return;}
+  pc.innerHTML='<div class="card unit open"><div class="head"><div class="dot"></div><div class="t"><h3>خطة النهاردة</h3><p>'+ar(items.length)+' دروس ابدأ بيهم</p></div></div><div class="lessons" style="display:block"></div></div>';
+  const box=pc.querySelector('.lessons');
+  items.forEach(r=>{
+    const tried=r.best!==null;
+    const row=document.createElement('div');
+    row.className='lesson';
+    row.innerHTML='<div class="dot"></div><div class="lt"><div class="a">'+r.l.title+'</div><div class="b">'+(tried?'أفضل نتيجة '+ar(r.best)+'٪ · ذاكرها تاني':'لسه مبدأتهاش')+'</div></div><div class="badge '+(tried?'':'')+'">'+(tried?'ذاكر':'ابدأ')+'</div>';
+    row.onclick=()=>openLesson(r.l.key);
+    box.appendChild(row);
+  });
+}
+
 /* ================= search ================= */
 /* Type a word and jump to the lesson that question lives in. */
 function normAr(t){return String(t||'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim().toLowerCase();}
@@ -639,6 +670,7 @@ function renderHome(){
     });
     wrap.appendChild(div);
   });
+  renderPlan();
   // final exam
   const fc=$('#finalCard');
   const fb=bestOf('final');
