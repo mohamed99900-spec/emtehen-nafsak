@@ -1081,6 +1081,16 @@ function renderHist(){
     b.onclick=()=>{HIST_SORT=c[0];LS.set('imt_hsort',c[0]);renderHist();};
     cb.appendChild(b);
   });
+  const clr=document.createElement('button');
+  clr.type='button';clr.id='histClear';clr.textContent='امسح كل النتائج';
+  clr.style.cssText='align-self:flex-start;margin-top:4px;padding:7px 12px;border-radius:999px;font-size:12px;cursor:pointer;font-family:inherit;border:1px solid rgba(255,120,120,.35);background:rgba(255,90,90,.06);color:#ff9a9a';
+  clr.onclick=()=>{
+    if(!confirm('هل تريد مسح كل النتائج؟ مش هينفع ترجعها. دفتر الأخطاء هيفضل زي ما هو.'))return;
+    S.attempts=[];save();
+    $('#histSub').textContent='لا محاولات بعد';
+    renderHist();renderHome();
+  };
+  ctl.appendChild(clr);
   renderHistRows();
 }
 $('#histBtn').onclick=()=>{
