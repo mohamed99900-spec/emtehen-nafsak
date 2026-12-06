@@ -11,7 +11,7 @@
 ## التطبيق الموحّد (كل المواد في تطبيق واحد)
 
 - ويب: https://emtehen.mofarag.workers.dev
-- الصفحة: `merged/index.html` (قايمة مواد في الأول، وكل مادة بهيكلها وبنك أسئلتها وامتحاناتها وشهادتها) — نفس بايتات الموقع الحية، sha256 `5c49fadf0604795a471428ff2e91c60a95285907147edc953faf809129aa95b3`
+- الصفحة: `merged/index.html` (قايمة مواد في الأول، وكل مادة بهيكلها وبنك أسئلتها وامتحاناتها وشهادتها) — نفس بايتات الموقع الحية، sha256 `565f5923695a094264870b337a1e4cfac77f9ca3b9cc62448e9f563c065bd1da`
 - الكود: `merged/app.js` + `merged/index.template.html` (الهيكل والـCSS)
 - الداتا: `merged/data/subjects.json` والمواد في `merged/data/bank.<مادة>.json`
 - الـWorker: `merged/worker/index.mjs` مع `merged/wrangler.toml`

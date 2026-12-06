@@ -806,7 +806,7 @@ function poolFor(key,lesson){
   }
   if(key.startsWith('review:')) return lesson.pool.slice();
   if(key==='mistakes') return seeded(mistPool(),11);
-  if(key==='quick') return seeded(ALL,Math.floor(Date.now()/1000)%9973);
+  if(key==='quick') return seeded(ALL,Math.floor(Math.random()*99991));
   return seeded(ALL,3);
 }
 function examTitle(key,lesson){

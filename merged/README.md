@@ -6,8 +6,8 @@
 - المواد: ١٠
 - الدروس: ١٥٠
 - الأسئلة: ٤٦٥٤
-- sha256 للصفحة الحية: `5c49fadf0604795a471428ff2e91c60a95285907147edc953faf809129aa95b3`
-- حجم `index.html`: ٢٤٥٠٣٨٤ بايت
+- sha256 للصفحة الحية: `565f5923695a094264870b337a1e4cfac77f9ca3b9cc62448e9f563c065bd1da`
+- حجم `index.html`: ٢٤٥٠٣٨٣ بايت
 
 ## المزايا
 
@@ -48,8 +48,8 @@ python3 build.py
 
 ```
 questions 4654
-built 5c49fadf0604795a471428ff2e91c60a95285907147edc953faf809129aa95b3
-live  5c49fadf0604795a471428ff2e91c60a95285907147edc953faf809129aa95b3
+built 565f5923695a094264870b337a1e4cfac77f9ca3b9cc62448e9f563c065bd1da
+live  565f5923695a094264870b337a1e4cfac77f9ca3b9cc62448e9f563c065bd1da
 MATCH
 ```
 
