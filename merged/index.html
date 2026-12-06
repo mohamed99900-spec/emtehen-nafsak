@@ -830,9 +830,10 @@ function renderHome(){
     vis.forEach(l=>{
       const doneN=l.pool.length?S.attempts.filter(a=>a.scope===l.key).length:0;
       const bestL=bestOf('lesson:'+l.key);
+      const avgL=lessonStats(l.key).avg;
       const row=document.createElement('div');
       row.className='lesson';
-      row.innerHTML=`<div class="dot"></div><div class="lt"><div class="a">${l.title}</div><div class="b">${ar(l.pool.length)} سؤالًا · ${ar(doneN)} محاولة</div></div>
+      row.innerHTML=`<div class="dot"></div><div class="lt"><div class="a">${l.title}</div><div class="b">${ar(l.pool.length)} سؤالًا · ${ar(doneN)} محاولة${avgL!==null?' · متوسط '+ar(avgL)+'٪':''}</div></div>
         <div class="badge ${bestL!==null?'done':''}">${bestL!==null?ar(bestL)+'٪':'جديد'}</div>`;
       row.onclick=()=>openLesson(l.key);
       box.appendChild(row);
@@ -916,6 +917,33 @@ function renderLast(){
     '<div class="badge">افتح</div></div></div>';
   $('#lastGo').onclick=()=>openLesson(l.key);
 }
+/* ================= per-lesson stats ================= */
+/* how many tries the student took in this lesson, the average and the best */
+function lessonStats(key){
+  const pre='lesson:'+key+':';
+  const rows=S.attempts.filter(a=>String(a.key||'').indexOf(pre)===0);
+  const avg=rows.length?Math.round(rows.reduce((s,a)=>s+pctOf(a),0)/rows.length):null;
+  const best=rows.length?Math.max(...rows.map(pctOf)):null;
+  return {n:rows.length,avg:avg,best:best};
+}
+function renderLessonStats(key){
+  const hero=document.querySelector('#lesson .lhero');
+  if(!hero||!hero.parentNode)return;
+  let el=$('#lsStats');
+  if(!el){el=document.createElement('div');el.id='lsStats';el.className='card pad';}
+  if(el.parentNode!==hero.parentNode||el.previousElementSibling!==hero)hero.parentNode.insertBefore(el,hero.nextSibling);
+  const st=lessonStats(key);
+  if(!st.n){
+    el.innerHTML='<h3 style="margin:0 0 6px;font-size:14px">إحصاءاتك في الدرس ده</h3>'+
+      '<p style="margin:0;color:#a3a196;font-size:12.5px;line-height:1.8">لسه ما امتحنتش الدرس ده — أول امتحان هيبدأ إحصاءاتك هنا.</p>';
+    return;
+  }
+  el.innerHTML='<h3 style="margin:0 0 2px;font-size:14px">إحصاءاتك في الدرس ده</h3>'+
+    '<div class="stats">'+
+    '<div class="stat"><div class="v">'+ar(st.n)+'</div><div class="k">محاولة</div></div>'+
+    '<div class="stat"><div class="v">'+ar(st.avg)+'٪</div><div class="k">متوسط النتيجة</div></div>'+
+    '<div class="stat"><div class="v">'+ar(st.best)+'٪</div><div class="k">أفضل نتيجة</div></div></div>';
+}
 function openLesson(key){
   const l=LESSONS.find(x=>x.key===key);if(!l)return;
   CUR_LESSON=l;LS.set(llKey(),key);
@@ -943,6 +971,7 @@ function openLesson(key){
   grid.appendChild(pt);
   $('#reviewInfo').textContent=`${ar(n)} سؤالًا مع الإجابة الصحيحة`;
   $('#reviewBtn').onclick=()=>startExam('review:'+key,l,true);
+  renderLessonStats(key);
   go('lesson');
 }
 
