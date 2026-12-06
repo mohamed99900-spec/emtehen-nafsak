@@ -264,6 +264,15 @@ input[type=text]:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 
   .qstem{font-size:18px}
   .opt{font-size:15px}
 }
+.searchcard{padding:12px 14px}
+#qSearch{width:100%;background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:12px;padding:11px 13px;color:inherit;font-family:inherit;font-size:14px}
+#qSearch:focus{outline:none;border-color:rgba(201,162,39,.55)}
+.qres{margin-top:10px;display:flex;flex-direction:column;gap:8px;max-height:360px;overflow:auto}
+.qrow{border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;transition:border-color .15s}
+.qrow:hover{border-color:rgba(201,162,39,.5)}
+.qrow .qs{font-size:13.5px;line-height:1.65;unicode-bidi:plaintext}
+.qrow .qm{font-size:11.5px;color:var(--muted);margin-top:5px}
+.qempty{font-size:12.5px;color:var(--muted);padding:4px 2px}
 </style>
 </head>
 <body>
@@ -336,6 +345,8 @@ input[type=text]:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 
         <div id="mistCard"></div>
       </aside>
       <main class="hcol">
+        <div class="sect"><h2>دوّر على سؤال</h2></div>
+        <div class="card searchcard"><input id="qSearch" type="search" dir="auto" placeholder="اكتب كلمة من السؤال أو من الاختيارات" autocomplete="off" spellcheck="false"><div id="qResults" class="qres"></div></div>
         <div class="sect"><h2>الوحدات والدروس</h2><span class="hint" id="bankHint"></span></div>
         <div id="units"></div>
         <div class="sect"><h2>امتحانات الوحدات</h2></div>
@@ -533,6 +544,33 @@ function applyFS(){
   if(b){b.textContent='Aa';b.title='حجم الخط '+ar(Math.round(FS[i]*100))+'٪';}
 }
 function cycleFS(){LS.set('imt_fs',(fsIdx()+1)%FS.length);applyFS();}
+
+/* ================= search ================= */
+/* Type a word and jump to the lesson that question lives in. */
+function normAr(t){return String(t||'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim().toLowerCase();}
+function initSearch(){
+  const inp=$('#qSearch'), box=$('#qResults');
+  if(!inp||!box)return;
+  inp.addEventListener('input',()=>{
+    const t=normAr(inp.value);
+    if(t.length<2){box.innerHTML='';return;}
+    const words=t.split(' ').filter(Boolean);
+    const hits=BANK.filter(q=>{
+      const hay=normAr(q.stem+' '+q.options.join(' '));
+      return words.every(w=>hay.indexOf(w)>=0);
+    }).slice(0,20);
+    box.innerHTML='';
+    if(!hits.length){box.innerHTML='<div class="qempty">مفيش سؤال فيه الكلمة دي</div>';return;}
+    hits.forEach(q=>{
+      const l=LESSONS.find(x=>x.title===q.lesson&&x.unit===q.unit)||LESSONS.find(x=>x.title===q.lesson);
+      const d=document.createElement('div');
+      d.className='qrow';
+      d.innerHTML='<div class="qs">'+q.stem+'</div><div class="qm">'+q.lesson+'</div>';
+      d.onclick=()=>{if(l)openLesson(l.key);};
+      box.appendChild(d);
+    });
+  });
+}
 
 function go(id){$$('.screen').forEach(s=>s.classList.remove('on'));const el=$('#'+id);el.classList.add('on');window.scrollTo(0,0);document.body.dataset.scr=id;}
 
@@ -1054,6 +1092,7 @@ $$('[data-back]').forEach(b=>b.onclick=()=>{const s=document.body.dataset.scr;if
 load();initWelcome();
 applyFS();
 if($('#fsBtn'))$('#fsBtn').onclick=cycleFS;
+initSearch();
 if(S.name){renderHome();go('home');}
 window.addEventListener('pagehide',()=>{saveLive();});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveLive();});

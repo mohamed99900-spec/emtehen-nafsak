@@ -93,6 +93,33 @@ function applyFS(){
 }
 function cycleFS(){LS.set('imt_fs',(fsIdx()+1)%FS.length);applyFS();}
 
+/* ================= search ================= */
+/* Type a word and jump to the lesson that question lives in. */
+function normAr(t){return String(t||'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim().toLowerCase();}
+function initSearch(){
+  const inp=$('#qSearch'), box=$('#qResults');
+  if(!inp||!box)return;
+  inp.addEventListener('input',()=>{
+    const t=normAr(inp.value);
+    if(t.length<2){box.innerHTML='';return;}
+    const words=t.split(' ').filter(Boolean);
+    const hits=BANK.filter(q=>{
+      const hay=normAr(q.stem+' '+q.options.join(' '));
+      return words.every(w=>hay.indexOf(w)>=0);
+    }).slice(0,20);
+    box.innerHTML='';
+    if(!hits.length){box.innerHTML='<div class="qempty">مفيش سؤال فيه الكلمة دي</div>';return;}
+    hits.forEach(q=>{
+      const l=LESSONS.find(x=>x.title===q.lesson&&x.unit===q.unit)||LESSONS.find(x=>x.title===q.lesson);
+      const d=document.createElement('div');
+      d.className='qrow';
+      d.innerHTML='<div class="qs">'+q.stem+'</div><div class="qm">'+q.lesson+'</div>';
+      d.onclick=()=>{if(l)openLesson(l.key);};
+      box.appendChild(d);
+    });
+  });
+}
+
 function go(id){$$('.screen').forEach(s=>s.classList.remove('on'));const el=$('#'+id);el.classList.add('on');window.scrollTo(0,0);document.body.dataset.scr=id;}
 
 /* seeded shuffle */
@@ -615,6 +642,7 @@ $$('[data-back]').forEach(b=>b.onclick=()=>{const s=document.body.dataset.scr;if
 load();initWelcome();
 applyFS();
 if($('#fsBtn'))$('#fsBtn').onclick=cycleFS;
+initSearch();
 /* reopen in the subject the student used last, so an open exam can be resumed */
 const LAST=LS.get('imt_last','');
 if(LAST&&SUBLABEL[LAST]){ACTIVE=LAST;buildBank(LAST);load();
@@ -646,6 +674,8 @@ function renderSubjects(){
 }
 function pickSubject(key){
   ACTIVE=key;LS.set('imt_last',key);buildBank(key);load();
+  const qi=$('#qSearch'),qr=$('#qResults');
+  if(qi)qi.value='';if(qr)qr.innerHTML='';
   const label=SUBLABEL[key]||'';
   const meta=SUBMETA.find(s=>s.key===key)||{};
   $('#subTag').textContent=label;
