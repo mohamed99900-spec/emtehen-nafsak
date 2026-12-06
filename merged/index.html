@@ -709,7 +709,7 @@ function initSearch(){
   });
 }
 
-function go(id){$$('.screen').forEach(s=>s.classList.remove('on'));const el=$('#'+id);el.classList.add('on');window.scrollTo(0,0);document.body.dataset.scr=id;}
+function go(id){$$('.screen').forEach(s=>s.classList.remove('on'));const el=$('#'+id);el.classList.add('on');window.scrollTo(0,0);document.body.dataset.scr=id;if(id==='home'){try{renderLast();}catch(e){}}}
 
 /* seeded shuffle */
 function rnd(seed){let x=Math.sin(seed*9301+49297)*233280;return x-Math.floor(x);}
@@ -815,6 +815,7 @@ function renderHome(){
     b.onclick=()=>{LS.set('imt_lsf',k);renderHome();};
     fbar.appendChild(b);
   });
+  renderLast();
   let firstUnit=true;
   UNITS.forEach((u,ui)=>{
     const vis=u.lessons.filter(matchF);
@@ -890,9 +891,34 @@ function renderHome(){
 
 /* ================= lesson ================= */
 let CUR_LESSON=null;
+function llKey(){return 'imt_ll_'+ACTIVE;}
+/* shortcut to the last lesson the student opened */
+function lrmIf(s){s=String(s||'');return /[?\u061f]/.test(s)&&s.slice(-1)!=='\u200e'?s+'\u200e':s;}
+function lastLessonKey(){return LS.get(llKey(),'');}
+function renderLast(){
+  const host=$('#units');
+  if(!host)return;
+  const key=lastLessonKey();
+  const l=key?LESSONS.find(x=>x.key===key):null;
+  let card=$('#lastCard');
+  if(!l){if(card)card.innerHTML='';return;}
+  if(!card){card=document.createElement('div');card.id='lastCard';}
+  let anchorEl=host,p=host.previousElementSibling;
+  while(p&&!(p.className&&String(p.className).indexOf('sect')===0))p=p.previousElementSibling;
+  if(p)anchorEl=p;
+  const parent=anchorEl.parentNode;
+  if(parent&&(card.parentNode!==parent||card.nextElementSibling!==anchorEl))parent.insertBefore(card,anchorEl);
+  const pre='lesson:'+l.key+':';
+  const rows=S.attempts.filter(a=>String(a.key||'').indexOf(pre)===0);
+  const b=rows.length?Math.max(...rows.map(pctOf)):null;
+  card.innerHTML='<div class="card unit open"><div class="head" id="lastGo"><div class="dot"></div>'+
+    '<div class="t"><h3>كمّل من آخر درس</h3><p>'+lrmIf(l.unit)+' · '+lrmIf(l.title)+(b!==null?' · أفضل نتيجة '+ar(b)+'٪':'')+'</p></div>'+
+    '<div class="badge">افتح</div></div></div>';
+  $('#lastGo').onclick=()=>openLesson(l.key);
+}
 function openLesson(key){
   const l=LESSONS.find(x=>x.key===key);if(!l)return;
-  CUR_LESSON=l;
+  CUR_LESSON=l;LS.set(llKey(),key);
   $('#lsName').textContent=l.title;
   $('#lsSub').textContent=l.unit;
   $('#lsUnit').textContent=l.unit;
