@@ -244,6 +244,23 @@ function pctOf(r){
 function bestOf(key){const a=S.attempts.filter(x=>x.key===key);return a.length?Math.max(...a.map(pctOf)):null;}
 /* ================= last seven days ================= */
 /* A small home card: how much the student actually studied this week. */
+/* how many days in a row the student has taken at least one exam */
+function streakDays(){
+  const days={},DAY=24*3600*1000;
+  S.attempts.forEach(a=>{if(a&&a.date){const d=new Date(a.date);days[new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()]=1;}});
+  const now=new Date();
+  let cur=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();
+  if(!days[cur])cur-=DAY;
+  let n=0;
+  while(days[cur]){n++;cur-=DAY;}
+  return n;
+}
+function streakText(n){
+  if(n===0)return 'لسه مفيش سلسلة — ذاكر النهاردة وابدأ واحدة';
+  if(n===1)return 'سلسلة: يوم واحد — كمّل بكرة';
+  if(n===2)return 'سلسلة: يومين ورا بعض';
+  return 'سلسلة: '+ar(n)+' أيام ورا بعض';
+}
 function weekStats(){
   const from=Date.now()-7*24*3600*1000;
   const rows=S.attempts.filter(a=>a&&a.date&&a.date>=from);
@@ -265,7 +282,8 @@ function renderWeek(){
   wc.innerHTML='<div class="card pad"><h3 style="margin:0 0 8px">آخر ٧ أيام</h3><div class="stats">'+
     '<div class="stat"><div class="v">'+ar(w.n)+'</div><div class="k">امتحان</div></div>'+
     '<div class="stat"><div class="v">'+ar(w.avg)+'٪</div><div class="k">متوسط النتيجة</div></div>'+
-    '<div class="stat"><div class="v">'+ar(w.days)+' من ٧</div><div class="k">أيام مذاكرة</div></div></div></div>';
+    '<div class="stat"><div class="v">'+ar(w.days)+' من ٧</div><div class="k">أيام مذاكرة</div></div></div>'+
+    '<p style="margin:10px 0 0;font-size:12.5px;color:#e8c87a">'+streakText(streakDays())+'</p></div>';
 }
 
 function renderHome(){
