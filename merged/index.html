@@ -366,6 +366,7 @@ input[type=text]:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 
           </div>
         </div>
         <div id="planCard"></div>
+        <div id="quickCard"></div>
         <div class="sect"><h2>الامتحان الشامل</h2></div>
         <div id="finalCard"></div>
         <div id="resumeCard"></div>
@@ -615,6 +616,18 @@ function renderPlan(){
   });
 }
 
+/* ================= quick challenge ================= */
+/* Ten questions from the whole subject, new ones every time, six minutes. */
+function renderQuick(){
+  const qc=$('#quickCard');
+  if(!qc)return;
+  const qb=bestOf('quick');
+  const n=Math.min(10,ALL.length);
+  if(!n){qc.innerHTML='';return;}
+  qc.innerHTML='<div class="card unit open"><div class="head" id="quickGo"><div class="dot"></div><div class="t"><h3>تحدي سريع</h3><p>'+ar(n)+' أسئلة من المنهج كله في ٦ دقايق'+(qb!==null?' · أفضل نتيجة '+ar(qb)+'٪':'')+'</p></div><div class="badge '+(qb!==null?'done':'')+'">'+(qb!==null?ar(qb)+'٪':'يلا بينا')+'</div></div></div>';
+  $('#quickGo').onclick=()=>startExam('quick');
+}
+
 /* ================= search ================= */
 /* Type a word and jump to the lesson that question lives in. */
 function normAr(t){return String(t||'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim().toLowerCase();}
@@ -706,6 +719,7 @@ function renderHome(){
     wrap.appendChild(div);
   });
   renderPlan();
+  renderQuick();
   // final exam
   const fc=$('#finalCard');
   const fb=bestOf('final');
@@ -792,6 +806,7 @@ function poolFor(key,lesson){
   }
   if(key.startsWith('review:')) return lesson.pool.slice();
   if(key==='mistakes') return seeded(mistPool(),11);
+  if(key==='quick') return seeded(ALL,Math.floor(Date.now()/1000)%9973);
   return seeded(ALL,3);
 }
 function examTitle(key,lesson){
@@ -799,17 +814,18 @@ function examTitle(key,lesson){
   if(key.startsWith('unit:')) return 'امتحان '+key.slice(5);
   if(key.startsWith('review:')) return 'مراجعة '+lesson.title;
   if(key==='mistakes') return 'امتحان الأخطاء';
+  if(key==='quick') return 'تحدي سريع';
   return 'الامتحان الشامل';
 }
 function startExam(key,lesson,review){
   lesson=lesson||LESSONS.find(l=>key.includes(l.key));
   let pool=poolFor(key,lesson);
-  let n=key==='final'?Math.min(80,pool.length):Math.min(25,pool.length);
+  let n=key==='final'?Math.min(80,pool.length):key==='quick'?Math.min(10,pool.length):Math.min(25,pool.length);
   if(review) n=pool.length;
   const qs=pool.slice(0,n);
   if(!qs.length)return;
   E={key,title:examTitle(key,lesson),qs,ans:new Array(qs.length).fill(-1),i:0,review:!!review,
-     secs:review?0:Math.round(qs.length*72),left:review?0:Math.round(qs.length*72),started:Date.now(),scope:lesson?lesson.key:''};
+     secs:review?0:(key==='quick'?360:Math.round(qs.length*72)),left:review?0:(key==='quick'?360:Math.round(qs.length*72)),started:Date.now(),scope:lesson?lesson.key:''};
   clearLive();saveLive();
   if(!review){clearInterval(TICK);TICK=setInterval(tick,1000);}
   $('#qType').textContent=review?'مراجعة':'اختيار من متعدد';
