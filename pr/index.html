@@ -331,6 +331,7 @@ input[type=text]:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 
         </div>
         <div class="sect"><h2>الامتحان الشامل</h2></div>
         <div id="finalCard"></div>
+        <div id="resumeCard"></div>
         <div id="mistCard"></div>
       </aside>
       <main class="hcol">
@@ -492,6 +493,34 @@ function mistUpdate(qs,ans){
   });
   mistSave(m);
 }
+/* ================= resume an open exam ================= */
+/* The exam in progress is saved after every answer, so closing the page never
+   loses it: the home screen offers to continue with the time left. */
+function saveLive(){
+  if(!E||E.review||!E.qs||!E.qs.length)return;
+  try{LS.set('imt_live',{key:E.key,scope:E.scope,title:E.title,ids:E.qs.map(q=>q.id),
+    ans:E.ans.slice(),i:E.i,left:E.left,started:E.started,ts:Date.now()});}catch(e){}
+}
+function clearLive(){try{LS.set('imt_live',null);}catch(e){}}
+function findQ(id){return BANK.find(q=>q.id===id);}
+function loadLive(){
+  const d=LS.get('imt_live',null);
+  if(!d||!d.ids||!d.ids.length)return null;
+  const qs=d.ids.map(findQ).filter(Boolean);
+  if(qs.length!==d.ids.length)return null;
+  const spent=Math.max(0,Math.round((Date.now()-d.ts)/1000));
+  return {d,qs,left:Math.max(0,(d.left||0)-spent)};
+}
+function resumeExam(){
+  const L=loadLive();if(!L)return;
+  const d=L.d,qs=L.qs;
+  E={key:d.key,title:d.title,qs,ans:d.ans.slice(),i:Math.min(d.i||0,qs.length-1),review:false,
+     secs:Math.round(qs.length*72),left:L.left,started:d.started,scope:d.scope||''};
+  clearInterval(TICK);TICK=setInterval(tick,1000);
+  $('#qType').textContent='اختيار من متعدد';
+  renderQ();go('exam');updateTimer();saveLive();
+  if(L.left<=0){clearInterval(TICK);submit(true);}
+}
 function go(id){$$('.screen').forEach(s=>s.classList.remove('on'));const el=$('#'+id);el.classList.add('on');window.scrollTo(0,0);document.body.dataset.scr=id;}
 
 /* seeded shuffle */
@@ -562,6 +591,20 @@ function renderHome(){
     <div class="t"><h3>الامتحان الشامل</h3><p>${ar(Math.min(80,ALL.length))} سؤال اختيار من متعدد على المنهج كله</p></div>
     <div class="badge ${fb!==null?'done':''}">${fb!==null?ar(fb)+'٪':'ابدأ'}</div></div></div>`;
   $('#finalGo').onclick=()=>startExam('final');
+  // resume an exam that was left open
+  const rc=$('#resumeCard');
+  if(rc){
+    const L=loadLive();
+    if(!L){rc.innerHTML='';}
+    else{
+      const doneN=L.d.ans.filter(a=>a>=0).length;
+      const mins=Math.floor(L.left/60);
+      rc.innerHTML=`<div class="card unit open"><div class="head" id="resumeGo"><div class="dot"></div>
+        <div class="t"><h3>كمّل امتحانك</h3><p>${L.d.title} · ${ar(doneN)} من ${ar(L.qs.length)} مُجاب${L.left>0?' · باقي '+ar(mins)+' دقيقة':' · الوقت خلص'}</p></div>
+        <div class="badge">استكمال</div></div></div>`;
+      $('#resumeGo').onclick=()=>resumeExam();
+    }
+  }
   // mistakes notebook card
   const mc=$('#mistCard');
   if(mc){
@@ -645,6 +688,7 @@ function startExam(key,lesson,review){
   if(!qs.length)return;
   E={key,title:examTitle(key,lesson),qs,ans:new Array(qs.length).fill(-1),i:0,review:!!review,
      secs:review?0:Math.round(qs.length*72),left:review?0:Math.round(qs.length*72),started:Date.now(),scope:lesson?lesson.key:''};
+  clearLive();saveLive();
   if(!review){clearInterval(TICK);TICK=setInterval(tick,1000);}
   $('#qType').textContent=review?'مراجعة':'اختيار من متعدد';
   renderQ();go('exam');updateTimer();
@@ -652,6 +696,7 @@ function startExam(key,lesson,review){
 function tick(){
   if(!E||E.review)return;
   E.left--;updateTimer();
+  if(E.left%5===0)saveLive();
   if(E.left<=0){clearInterval(TICK);submit(true);}
 }
 function updateTimer(){
@@ -679,7 +724,7 @@ function renderQ(){
       if(oi===q.answer)d.classList.add('correct');
       if(oi===E.ans[E.i]&&oi!==q.answer)d.classList.add('wrong');
     }else if(E.ans[E.i]===oi)d.classList.add('sel');
-    d.onclick=()=>{if(E.review)return;E.ans[E.i]=oi;renderQ();};
+    d.onclick=()=>{if(E.review)return;E.ans[E.i]=oi;renderQ();saveLive();};
     opts.appendChild(d);
   });
   const dots=$('#qDots');dots.innerHTML='';
@@ -687,9 +732,9 @@ function renderQ(){
   $('#prevBtn').disabled=E.i===0;
   $('#nextBtn').textContent=E.i===E.qs.length-1?(E.review?'إنهاء':'تسليم الامتحان'):'التالي';
 }
-$('#prevBtn').onclick=()=>{if(E.i>0){E.i--;renderQ();}};
+$('#prevBtn').onclick=()=>{if(E.i>0){E.i--;renderQ();saveLive();}};
 $('#nextBtn').onclick=()=>{
-  if(E.i<E.qs.length-1){E.i++;renderQ();return;}
+  if(E.i<E.qs.length-1){E.i++;renderQ();saveLive();return;}
   if(E.review){go('lesson');return;}
   const un=E.ans.filter(a=>a<0).length;
   if(un>0){
@@ -701,12 +746,12 @@ $('#nextBtn').onclick=()=>{
 };
 $('#quitBtn').onclick=()=>{
   if(E&&!E.review&&!confirm('هل تريد الخروج من الامتحان؟ سيُلغى تقدمك في هذه المحاولة.'))return;
-  clearInterval(TICK);go('lesson');
+  clearInterval(TICK);clearLive();go('lesson');
 };
 
 /* ================= result ================= */
 function submit(auto){
-  clearInterval(TICK);
+  clearInterval(TICK);clearLive();
   const correct=E.ans.filter((a,i)=>a===E.qs[i].answer).length;
   const total=E.qs.length;
   const pct=Math.round(correct/total*100);
@@ -995,6 +1040,8 @@ $$('[data-back]').forEach(b=>b.onclick=()=>{const s=document.body.dataset.scr;if
 /* ================= boot ================= */
 load();initWelcome();
 if(S.name){renderHome();go('home');}
+window.addEventListener('pagehide',()=>{saveLive();});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveLive();});
 </script>
 </body>
 </html>
