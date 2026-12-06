@@ -401,6 +401,12 @@ function renderResult(rec,auto){
     if(mn){mb.style.display='';mb.textContent='امتحن أخطائي ('+ar(mn)+')';mb.onclick=()=>startExam('mistakes');}
     else{mb.style.display='none';}
   }
+  const rb=$('#revBtn');
+  if(rb){
+    const l=LESSONS.find(x=>x.key===E.scope);
+    if(l&&pct<70){rb.style.display='';rb.onclick=()=>startExam('review:'+l.key,l,true);}
+    else{rb.style.display='none';}
+  }
 }
 $('#resHome').onclick=()=>{renderHome();go('home');};
 
