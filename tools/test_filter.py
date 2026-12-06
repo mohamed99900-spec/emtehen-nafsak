@@ -44,7 +44,7 @@ print('%s after weak exam chips:' % tag, js(CHIPS))
 # needs-review filter
 print('%s weak filter:' % tag, js(r"""
 (function(){
- const b=[...document.querySelectorAll('#lsFilter button')].find(x=>x.textContent.indexOf('محتاجة مراجعة')===0);
+ const b=[...document.querySelectorAll('#lsFilter button')].find(x=>x.textContent.indexOf('مراجعة')===0);
  b.click();
  return JSON.stringify({rows:document.querySelectorAll('#units .lesson').length,
    units:document.querySelectorAll('#units .unit').length,
@@ -56,7 +56,7 @@ c.shot('/downloads/merged/LF-%s-weak.png' % tag)
 # not-started filter
 print('%s new filter:' % tag, js(r"""
 (function(){
- const b=[...document.querySelectorAll('#lsFilter button')].find(x=>x.textContent.indexOf('لسه مبدأتهاش')===0);
+ const b=[...document.querySelectorAll('#lsFilter button')].find(x=>x.textContent.indexOf('مبدأتهاش')===0);
  b.click();
  return JSON.stringify({rows:document.querySelectorAll('#units .lesson').length,saved:LS.get('imt_lsf','')});
 })()"""))
@@ -89,7 +89,7 @@ print('%s after reload:' % tag, js("JSON.stringify({saved:LS.get('imt_lsf',''),r
 # back to all, and the empty-state message path
 print('%s back to all:' % tag, js(r"""
 (function(){
- const b=[...document.querySelectorAll('#lsFilter button')].find(x=>x.textContent.indexOf('كل الدروس')===0);
+ const b=[...document.querySelectorAll('#lsFilter button')].find(x=>x.textContent.indexOf('الكل')===0);
  b.click();
  return JSON.stringify({rows:document.querySelectorAll('#units .lesson').length,units:document.querySelectorAll('#units .unit').length});
 })()"""))

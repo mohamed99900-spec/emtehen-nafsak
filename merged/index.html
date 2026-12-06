@@ -763,11 +763,11 @@ function renderHome(){
   if(!fbar){fbar=document.createElement('div');fbar.id='lsFilter';wrap.parentNode.insertBefore(fbar,wrap);}
   fbar.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px';
   fbar.innerHTML='';
-  [['all','كل الدروس',fcount.all],['weak','محتاجة مراجعة',fcount.weak],['new','لسه مبدأتهاش',fcount.new],['done','خلصتها ٧٠٪+',fcount.done]].forEach(function(c){
+  [['all','الكل',fcount.all],['weak','مراجعة',fcount.weak],['new','مبدأتهاش',fcount.new],['done','خلصتها',fcount.done]].forEach(function(c){
     const k=c[0],b=document.createElement('button');
     b.type='button';
     b.textContent=c[1]+' ('+ar(c[2])+')';
-    b.style.cssText='padding:7px 12px;border-radius:999px;font-size:12.5px;cursor:pointer;font-family:inherit;border:1px solid '+(k===fkey?'transparent':'rgba(232,200,122,.2)')+';'+(k===fkey?'background:linear-gradient(135deg,#f7e7a8,#c9a227);color:#231a05;':'background:rgba(255,255,255,.03);color:#f5f1e6;');
+    b.style.cssText='padding:6px 11px;border-radius:999px;font-size:12px;cursor:pointer;font-family:inherit;border:1px solid '+(k===fkey?'transparent':'rgba(232,200,122,.2)')+';'+(k===fkey?'background:linear-gradient(135deg,#f7e7a8,#c9a227);color:#231a05;':'background:rgba(255,255,255,.03);color:#f5f1e6;');
     b.onclick=()=>{LS.set('imt_lsf',k);renderHome();};
     fbar.appendChild(b);
   });
