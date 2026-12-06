@@ -685,6 +685,8 @@ function renderResult(rec,auto){
   const canCert=pct>=70&&!E.practice;
   const cbEl=$('#certBtn');
   if(cbEl){cbEl.style.display=canCert?'':'none';}
+  const sbEl=$('#shareBtn');
+  if(sbEl)sbEl.onclick=()=>shareResult(rec);
   const chEl=$('#certHint');
   if(chEl){if(E.practice){chEl.textContent='تدريب — النتيجة دي مش بتتحسب في الشهادة ولا في محاولاتك.';chEl.style.color='var(--muted)';}else{chEl.textContent=canCert?'شهادتك جاهزة — الشهادة تُمنح من ٧٠٪ وطالع':'الشهادة تُمنح من ٧٠٪ وطالع — نتيجتك '+ar(pct)+'٪، ذاكر وحاول تاني.';chEl.style.color=canCert?'var(--ok)':'var(--warn)';}}
   const list=$('#reviewList');list.innerHTML='';
@@ -957,6 +959,53 @@ $('#dlBtn').onclick=()=>{
   }
 };
 
+/* ================= share ================= */
+/* One tap sends the result as text: the phone's share sheet when it exists,
+   otherwise the text is copied so it can be pasted anywhere. */
+function shareWho(){
+  const pick=sel=>{const el=document.querySelector(sel);return el?String(el.textContent||'').replace(/\s+/g,' ').trim():'';};
+  const raw=pick('#certWhoSub')||pick('#subWho')||pick('#home .who .s')||pick('.tag')||'';
+  const first=raw.split('·')[0].trim();
+  return first||'بكالوريا';
+}
+function shareText(rec){
+  if(!rec)return '';
+  const who=shareWho();
+  const lines=['امتحن نفسك — '+who, rec.title,
+    'النتيجة: '+ar(rec.score)+' من '+ar(rec.total)+' ('+ar(pctOf(rec))+'٪)',
+    ARDATE(rec.date)];
+  if(/^https?:/.test(location.protocol))lines.push(location.origin);
+  return lines.join('\n');
+}
+function shareFlash(msg){
+  const b=$('#shareBtn');
+  if(b){if(!b._t0)b._t0=b.textContent;b.textContent=msg;clearTimeout(b._t);b._t=setTimeout(()=>{b.textContent=b._t0;},2400);}
+}
+function shareCopy(txt){
+  const fallback=()=>{
+    try{
+      const ta=document.createElement('textarea');ta.value=txt;
+      ta.style.cssText='position:fixed;left:-9999px;top:0';
+      document.body.appendChild(ta);ta.focus();ta.select();
+      document.execCommand('copy');document.body.removeChild(ta);
+      shareFlash('اتنسخت ✓');
+    }catch(e){shareFlash('النسخ مش متاح هنا');}
+  };
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(()=>shareFlash('اتنسخت ✓'),fallback);return;
+    }
+  }catch(e){}
+  fallback();
+}
+function shareResult(rec){
+  const txt=shareText(rec);
+  if(!txt)return;
+  try{
+    if(navigator.share){navigator.share({text:txt}).catch(()=>shareCopy(txt));return;}
+  }catch(e){}
+  shareCopy(txt);
+}
 /* ================= history ================= */
 $('#histBtn').onclick=()=>{
   const list=$('#histList');list.innerHTML='';

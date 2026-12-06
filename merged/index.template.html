@@ -191,9 +191,8 @@ input[type=text]:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 
 .ringtxt .l{font-size:11px;color:var(--muted);margin-top:2px}
 .resinfo{min-width:0}
 .verdict{font-family:'Kufi';font-size:18px;line-height:1.45}
-.resbtns{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px;max-width:520px}
-.resbtns .btn{flex:1 1 0;min-width:0;white-space:nowrap;font-size:14px;padding:12px 8px}
-.resbtns .btn.ghost{flex:1 1 0}
+.resbtns{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px;max-width:520px}
+.resbtns .btn{min-width:0;white-space:nowrap;font-size:13.5px;padding:12px 6px}
 #certBtn{flex:1.5 1 0}
 .rev{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px;text-align:right}
 .revq{padding:13px;border-radius:14px;border:1px solid rgba(232,200,122,.12);background:rgba(255,255,255,.02);margin:0}
@@ -451,6 +450,7 @@ input[type=text]:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 
           <button class="btn ghost" id="againBtn">إعادة</button>
           <button class="btn ghost" id="mistBtn" style="display:none">امتحن أخطائي</button>
           <button class="btn ghost" id="revBtn" style="display:none">راجع الدرس</button>
+          <button class="btn ghost" id="shareBtn">شارك نتيجتك</button>
         </div>
         <div class="hint" id="certHint" style="margin-top:10px"></div>
       </div>
