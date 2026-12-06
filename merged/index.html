@@ -917,6 +917,19 @@ function startExam(key,lesson,review){
   $('#qType').textContent=review?'مراجعة':(pr?'تدريب فوري':'اختيار من متعدد');
   renderQ();go('exam');updateTimer();
 }
+/* a short toast at the bottom of the screen: one minute left, then ten seconds */
+function examWarn(msg){
+  let el=$('#examWarn');
+  if(!el){
+    el=document.createElement('div');el.id='examWarn';
+    el.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:86px;z-index:99;background:linear-gradient(135deg,#f7e7a8,#c9a227);color:#231a05;padding:10px 16px;border-radius:14px;font-size:13.5px;font-weight:700;box-shadow:0 10px 26px rgba(0,0,0,.45);opacity:0;transition:opacity .3s;pointer-events:none;max-width:86vw;text-align:center';
+    document.body.appendChild(el);
+  }
+  el.textContent=msg;el.style.opacity='1';
+  clearTimeout(el._t);
+  el._t=setTimeout(()=>{el.style.opacity='0';},4500);
+}
+
 function tick(){
   if(!E||E.review||E.notimer)return;
   E.left--;updateTimer();
@@ -929,6 +942,8 @@ function updateTimer(){
   const m=Math.floor(E.left/60),s=E.left%60;
   t.textContent=ar(m)+':'+ar(String(s).padStart(2,'0'));
   t.classList.toggle('low',E.left<=60);
+  if(E.left<=60&&!E.warn1){E.warn1=true;examWarn('باقي دقيقة واحدة — راجع إجاباتك');}
+  if(E.left<=10&&!E.warn2){E.warn2=true;examWarn('باقي ١٠ ثواني');}
 }
 function renderQ(){
   const q=E.qs[E.i];
