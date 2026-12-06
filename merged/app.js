@@ -81,6 +81,18 @@ function resumeExam(){
   if(L.left<=0){clearInterval(TICK);submit(true);}
 }
 
+/* ================= text size ================= */
+/* The button in the home topbar scales the whole page and the choice is kept. */
+const FS=[1,1.12,1.25,1.4];
+function fsIdx(){return Math.min(FS.length-1,Math.max(0,LS.get('imt_fs',0)));}
+function applyFS(){
+  const i=fsIdx();
+  document.documentElement.style.zoom=String(FS[i]);
+  const b=$('#fsBtn');
+  if(b){b.textContent='Aa';b.title='حجم الخط '+ar(Math.round(FS[i]*100))+'٪';b.dataset.fs=ar(i);}
+}
+function cycleFS(){LS.set('imt_fs',(fsIdx()+1)%FS.length);applyFS();}
+
 function go(id){$$('.screen').forEach(s=>s.classList.remove('on'));const el=$('#'+id);el.classList.add('on');window.scrollTo(0,0);document.body.dataset.scr=id;}
 
 /* seeded shuffle */
@@ -601,6 +613,8 @@ $$('[data-back]').forEach(b=>b.onclick=()=>{const s=document.body.dataset.scr;if
 
 /* ================= boot ================= */
 load();initWelcome();
+applyFS();
+if($('#fsBtn'))$('#fsBtn').onclick=cycleFS;
 /* reopen in the subject the student used last, so an open exam can be resumed */
 const LAST=LS.get('imt_last','');
 if(LAST&&SUBLABEL[LAST]){ACTIVE=LAST;buildBank(LAST);load();
