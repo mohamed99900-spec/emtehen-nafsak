@@ -56,7 +56,7 @@ function mistUpdate(qs,ans){
    app) never loses it: the home screen offers to continue with the time left. */
 function liveStoreKey(){return 'imt_live_'+(ACTIVE||'');}
 function saveLive(){
-  if(!E||E.review||!E.qs||!E.qs.length)return;
+  if(!E||E.review||E.practice||!E.qs||!E.qs.length)return;
   try{LS.set(liveStoreKey(),{key:E.key,scope:E.scope,title:E.title,ids:E.qs.map(q=>q.id),
     ans:E.ans.slice(),i:E.i,left:E.left,started:E.started,ts:Date.now()});}catch(e){}
 }
@@ -348,6 +348,11 @@ function openLesson(key){
     t.onclick=()=>startExam(k,l);
     grid.appendChild(t);
   }
+  const pt=document.createElement('div');
+  pt.className='extile';
+  pt.innerHTML='<div class="en">تدريب فوري</div><div class="em">تصحيح على طول، من غير وقت</div>';
+  pt.onclick=()=>startExam('practice:'+key,l);
+  grid.appendChild(pt);
   $('#reviewInfo').textContent=`${ar(n)} سؤالًا مع الإجابة الصحيحة`;
   $('#reviewBtn').onclick=()=>startExam('review:'+key,l,true);
   go('lesson');
@@ -367,6 +372,7 @@ function poolFor(key,lesson){
   }
   if(key.startsWith('review:')) return lesson.pool.slice();
   if(key==='mistakes') return seeded(mistPool(),11);
+  if(key.startsWith('practice:')) return seeded(lesson?lesson.pool:[],Math.floor(Math.random()*99991));
   if(key==='quick') return seeded(ALL,Math.floor(Math.random()*99991));
   return seeded(ALL,3);
 }
@@ -375,6 +381,7 @@ function examTitle(key,lesson){
   if(key.startsWith('unit:')) return 'امتحان '+key.slice(5);
   if(key.startsWith('review:')) return 'مراجعة '+lesson.title;
   if(key==='mistakes') return 'امتحان الأخطاء';
+  if(key.startsWith('practice:')) return 'تدريب — '+(lesson?lesson.title:'');
   if(key==='quick') return 'تحدي سريع';
   return 'الامتحان الشامل';
 }
@@ -385,22 +392,23 @@ function startExam(key,lesson,review){
   if(review) n=pool.length;
   const qs=pool.slice(0,n);
   if(!qs.length)return;
-  E={key,title:examTitle(key,lesson),qs,ans:new Array(qs.length).fill(-1),i:0,review:!!review,
-     secs:review?0:(key==='quick'?360:Math.round(qs.length*72)),left:review?0:(key==='quick'?360:Math.round(qs.length*72)),started:Date.now(),scope:lesson?lesson.key:''};
+  const pr=key.startsWith('practice:');
+  E={key,title:examTitle(key,lesson),qs,ans:new Array(qs.length).fill(-1),i:0,review:!!review,practice:pr,notimer:pr,
+     secs:(review||pr)?0:(key==='quick'?360:Math.round(qs.length*72)),left:(review||pr)?0:(key==='quick'?360:Math.round(qs.length*72)),started:Date.now(),scope:lesson?lesson.key:''};
   clearLive();saveLive();
-  if(!review){clearInterval(TICK);TICK=setInterval(tick,1000);}
-  $('#qType').textContent=review?'مراجعة':'اختيار من متعدد';
+  if(!review&&!pr){clearInterval(TICK);TICK=setInterval(tick,1000);}
+  $('#qType').textContent=review?'مراجعة':(pr?'تدريب فوري':'اختيار من متعدد');
   renderQ();go('exam');updateTimer();
 }
 function tick(){
-  if(!E||E.review)return;
+  if(!E||E.review||E.notimer)return;
   E.left--;updateTimer();
   if(E.left%5===0)saveLive();
   if(E.left<=0){clearInterval(TICK);submit(true);}
 }
 function updateTimer(){
   const t=$('#timer');
-  if(!E||E.review){t.textContent='مراجعة';t.classList.remove('low');return;}
+  if(!E||E.review||E.notimer){t.textContent=(E&&E.notimer)?'تدريب':'مراجعة';t.classList.remove('low');return;}
   const m=Math.floor(E.left/60),s=E.left%60;
   t.textContent=ar(m)+':'+ar(String(s).padStart(2,'0'));
   t.classList.toggle('low',E.left<=60);
@@ -422,8 +430,9 @@ function renderQ(){
     if(E.review){
       if(oi===q.answer)d.classList.add('correct');
       if(oi===E.ans[E.i]&&oi!==q.answer)d.classList.add('wrong');
-    }else if(E.ans[E.i]===oi)d.classList.add('sel');
-    d.onclick=()=>{if(E.review)return;E.ans[E.i]=oi;renderQ();saveLive();};
+    }else if(E.practice&&E.ans[E.i]>=0){if(oi===q.answer)d.classList.add('correct');if(oi===E.ans[E.i]&&oi!==q.answer)d.classList.add('wrong');}
+    else if(E.ans[E.i]===oi)d.classList.add('sel');
+    d.onclick=()=>{if(E.review||(E.practice&&E.ans[E.i]>=0))return;E.ans[E.i]=oi;renderQ();saveLive();};
     opts.appendChild(d);
   });
   const dots=$('#qDots');dots.innerHTML='';
@@ -458,7 +467,7 @@ function submit(auto){
     date:Date.now(),serial:'IMT-'+String(Date.now()).slice(-6)+'-'+Math.floor(Math.random()*900+100)};
   E.result=rec;
   mistUpdate(E.qs,E.ans);
-  S.attempts.unshift(rec);save();
+  if(!E.practice){S.attempts.unshift(rec);save();}
   renderResult(rec,auto);
   go('result');
 }
@@ -476,11 +485,11 @@ function renderResult(rec,auto){
   const msg=pct>=90?'ممتاز — إتقان كامل':pct>=75?'جيد جدًا — أنت على الطريق':pct>=50?'مقبول — راجع الأخطاء':'تحتاج مراجعة الدرس';
   v.textContent=(auto?'انتهى الوقت. ':'')+msg;
   v.style.color=pct>=50?'var(--ok)':'var(--warn)';
-  const canCert=pct>=70;
+  const canCert=pct>=70&&!E.practice;
   const cbEl=$('#certBtn');
   if(cbEl){cbEl.style.display=canCert?'':'none';}
   const chEl=$('#certHint');
-  if(chEl){chEl.textContent=canCert?'شهادتك جاهزة — الشهادة تُمنح من ٧٠٪ وطالع':'الشهادة تُمنح من ٧٠٪ وطالع — نتيجتك '+ar(pct)+'٪، ذاكر وحاول تاني.';chEl.style.color=canCert?'var(--ok)':'var(--warn)';}
+  if(chEl){if(E.practice){chEl.textContent='تدريب — النتيجة دي مش بتتحسب في الشهادة ولا في محاولاتك.';chEl.style.color='var(--muted)';}else{chEl.textContent=canCert?'شهادتك جاهزة — الشهادة تُمنح من ٧٠٪ وطالع':'الشهادة تُمنح من ٧٠٪ وطالع — نتيجتك '+ar(pct)+'٪، ذاكر وحاول تاني.';chEl.style.color=canCert?'var(--ok)':'var(--warn)';}}
   const list=$('#reviewList');list.innerHTML='';
   const letters=['أ','ب','ج','د'];
   E.qs.forEach((q,i)=>{
