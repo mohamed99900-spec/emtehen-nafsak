@@ -1183,12 +1183,12 @@ function renderResult(rec,auto){
   if(sbEl)sbEl.onclick=()=>shareResult(rec);
   const chEl=$('#certHint');
   if(chEl){if(E.practice){chEl.textContent='تدريب — النتيجة دي مش بتتحسب في الشهادة ولا في محاولاتك.';chEl.style.color='var(--muted)';}else{chEl.textContent=canCert?'شهادتك جاهزة — الشهادة تُمنح من ٧٠٪ وطالع':'الشهادة تُمنح من ٧٠٪ وطالع — نتيجتك '+ar(pct)+'٪، ذاكر وحاول تاني.';chEl.style.color=canCert?'var(--ok)':'var(--warn)';}}
-  const list=$('#reviewList');list.innerHTML='';
+  const list=$('#reviewList');list.innerHTML='';list.className='rev';
   const letters=['أ','ب','ج','د'];
   E.qs.forEach((q,i)=>{
     const mine=E.ans[i], ok=mine===q.answer;
     const d=document.createElement('div');
-    d.className='revq'+(ok?' okq':'');
+    d.className='revq'+(ok?' okq':'')+((E.flags&&E.flags[i])?' flagq':'');
     d.innerHTML=`<div class="st"><span>${ar(i+1)} · ${q.section}</span><span style="color:${ok?'var(--ok)':'var(--bad)'}">${ok?'صحيحة':'خاطئة'}</span></div>
       <div class="q">${q.stem}</div>
       <div class="a">${ok?'':'<s>إجابتك: '+(mine>=0?letters[mine]+' — '+q.options[mine]:'لم تُجب')+'</s><br>'}
@@ -1196,22 +1196,36 @@ function renderResult(rec,auto){
     list.appendChild(d);
   });
   const wrongN=E.ans.filter((a,i)=>a!==E.qs[i].answer).length;
-  if(wrongN&&wrongN<E.qs.length){
+  const flagN=(E.flags||[]).filter(Boolean).length;
+  if((wrongN&&wrongN<E.qs.length)||flagN){
     let st=document.getElementById('revStyle');
-    if(!st){st=document.createElement('style');st.id='revStyle';st.textContent='#reviewList.onlyWrong .revq.okq{display:none}';document.head.appendChild(st);}
+    if(!st){st=document.createElement('style');st.id='revStyle';
+      st.textContent='#reviewList.onlyWrong .revq.okq{display:none}#reviewList.onlyFlag .revq:not(.flagq){display:none}';
+      document.head.appendChild(st);}
     const chipStyle=on=>'padding:6px 11px;border-radius:999px;font-size:12px;cursor:pointer;font-family:inherit;border:1px solid '+(on?'transparent':'rgba(232,200,122,.2)')+';'+(on?'background:linear-gradient(135deg,#f7e7a8,#c9a227);color:#231a05;':'background:rgba(255,255,255,.03);color:#f5f1e6;');
     const bar=document.createElement('div');
     bar.id='revBar';
     bar.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin:0 0 2px;grid-column:1/-1';
-    const bAll=document.createElement('button'),bWrong=document.createElement('button');
-    bAll.type=bWrong.type='button';
-    bAll.textContent='كل الأسئلة ('+ar(E.qs.length)+')';
-    bWrong.textContent='غلطي بس ('+ar(wrongN)+')';
-    const paint=only=>{list.classList.toggle('onlyWrong',only);bAll.style.cssText=chipStyle(!only);bWrong.style.cssText=chipStyle(only);};
-    bAll.onclick=()=>paint(false);
-    bWrong.onclick=()=>paint(true);
-    paint(false);
-    bar.appendChild(bAll);bar.appendChild(bWrong);
+    const bAll=document.createElement('button');
+    bAll.type='button';bAll.textContent='كل الأسئلة ('+ar(E.qs.length)+')';
+    const btns=[[bAll,'all']];
+    if(wrongN&&wrongN<E.qs.length){
+      const bWrong=document.createElement('button');
+      bWrong.type='button';bWrong.textContent='غلطي بس ('+ar(wrongN)+')';
+      btns.push([bWrong,'wrong']);
+    }
+    if(flagN){
+      const bFlag=document.createElement('button');
+      bFlag.type='button';bFlag.textContent='علّمتها ('+ar(flagN)+')';
+      btns.push([bFlag,'flag']);
+    }
+    const paint=mode=>{
+      list.classList.toggle('onlyWrong',mode==='wrong');
+      list.classList.toggle('onlyFlag',mode==='flag');
+      btns.forEach(p=>{p[0].style.cssText=chipStyle(p[1]===mode);});
+    };
+    btns.forEach(p=>{p[0].onclick=()=>paint(p[1]);bar.appendChild(p[0]);});
+    paint('all');
     list.insertBefore(bar,list.firstChild);
   }
   $('#certBtn').onclick=()=>showCert(rec);
