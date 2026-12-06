@@ -780,6 +780,19 @@ function renderWeek(){
     '<p style="margin:10px 0 0;font-size:12.5px;color:#e8c87a">'+streakText(streakDays())+'</p></div>';
 }
 
+/* ================= lesson order ================= */
+/* Inside a unit, the lessons the student already tried come first, weakest
+   average at the top, so the ones that need work are the first thing they see.
+   Lessons never tried keep their curriculum order after them. */
+function orderLessonsByWeak(list){
+  const tried=[],fresh=[];
+  list.forEach(l=>{const a=lessonStats(l.key).avg;a===null?fresh.push(l):tried.push({l:l,a:a});});
+  tried.sort((x,y)=>x.a-y.a);
+  return tried.map(x=>x.l).concat(fresh);
+}
+function weakNote(list){
+  return list.some(l=>lessonStats(l.key).avg!==null)?' · مرتّبة بالأضعف الأول':'';
+}
 function renderHome(){
   $('#whoName').textContent=S.name||'طالب';
   $('#av').textContent=(S.name||'ط').trim().charAt(0);
@@ -824,12 +837,12 @@ function renderHome(){
     div.className='card unit'+(firstUnit?' open':'');
     firstUnit=false;
     const q=vis.reduce((a,l)=>a+l.pool.length,0);
-    div.innerHTML=`<div class="head"><div class="dot"></div><div class="t"><h3>${u.title}</h3><p>${ar(vis.length)} دروس · ${ar(q)} سؤالًا في البنك</p></div><div class="chev">▾</div></div><div class="lessons"></div>`;
+    div.innerHTML=`<div class="head"><div class="dot"></div><div class="t"><h3>${u.title}</h3><p>${ar(vis.length)} دروس · ${ar(q)} سؤالًا في البنك${weakNote(vis)}</p></div><div class="chev">▾</div></div><div class="lessons"></div>`;
     div.querySelector('.head').onclick=()=>div.classList.toggle('open');
     const box=div.querySelector('.lessons');
-    vis.forEach(l=>{
+    orderLessonsByWeak(vis).forEach(l=>{
       const doneN=l.pool.length?S.attempts.filter(a=>a.scope===l.key).length:0;
-      const bestL=bestOf('lesson:'+l.key);
+      const bestL=lessonStats(l.key).best;
       const avgL=lessonStats(l.key).avg;
       const row=document.createElement('div');
       row.className='lesson';
