@@ -232,8 +232,9 @@ input[type=text]:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 
   #welcome.on{padding:22px 16px}
   .certwrap{grid-template-columns:1fr;gap:14px}
   .certcv{width:100%;max-height:none}
-  .certbtns{flex-direction:row}
-  .certbtns .btn.ghost{flex:0 0 32%}
+  .certbtns{flex-direction:row;flex-wrap:wrap}
+  .certbtns .btn{flex:1 1 100%}
+  .certbtns .btn.ghost{flex:1 1 calc(50% - 5px)}
 }
 
 /* short landscape viewports (phone in landscape, browser chrome eating height) */
@@ -451,6 +452,7 @@ input[type=text]:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 
       <div class="certside">
         <div class="certbtns">
           <button class="btn" id="dlBtn">تحميل الشهادة صورة</button>
+          <button class="btn ghost" id="certShare">شارك الشهادة</button>
           <button class="btn ghost" id="certHome">الرئيسية</button>
         </div>
         <div class="footnote center">الشهادة محفوظة في سجلّك، ويمكنك تحميلها في أي وقت.</div>
@@ -1682,6 +1684,32 @@ $('#dlBtn').onclick=()=>{
   }catch(e){
     const b=$('#dlBtn');b.textContent='التنزيل غير متاح هنا — افتح الملف في المتصفح';
   }
+};
+/* share the certificate itself: the picture when the phone can take a file,
+   otherwise the same text the result screen shares */
+$('#certShare').onclick=()=>{
+  const rec=CERT||S.attempts[0];if(!rec)return;
+  const b=$('#certShare');
+  const flash=m=>{if(!b._t0)b._t0=b.textContent;b.textContent=m;clearTimeout(b._t);b._t=setTimeout(()=>{b.textContent=b._t0;},2400);};
+  const asText=()=>{
+    try{if(navigator.share){navigator.share({text:shareText(rec)}).catch(()=>{});return;}}catch(e){}
+    shareCopy(shareText(rec));flash('اتنسخت ✓');
+  };
+  try{
+    const cv=document.createElement('canvas');
+    paintCert(cv,rec,2);
+    if(!cv.toBlob){asText();return;}
+    cv.toBlob(blob=>{
+      if(!blob){asText();return;}
+      let f=null;
+      try{f=new File([blob],'شهادة-'+(rec.serial||'')+'.png',{type:'image/png'});}catch(e){}
+      if(f&&navigator.canShare&&navigator.canShare({files:[f]})){
+        navigator.share({files:[f],text:shareText(rec)}).catch(()=>{});
+        return;
+      }
+      asText();
+    },'image/png');
+  }catch(e){asText();}
 };
 
 /* ================= share ================= */

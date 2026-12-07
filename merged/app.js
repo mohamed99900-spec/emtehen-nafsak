@@ -1139,7 +1139,7 @@ function drawCert(g,rec){
   g.fillText('امتحن نفسك',cx,240);
   hrule(g,cx,268,660,1.4);
   g.fillStyle='#1c2b47';g.font='700 27px Kufi, sans-serif';
-  g.fillText((SUBLABEL[ACTIVE]||''),cx,302);
+  g.fillText(subLabelNow(),cx,302);
   g.fillStyle='#5c5a50';g.font='400 23px SansAr, sans-serif';
   g.fillText('البكالوريا المصرية · الصف الثاني الثانوي',cx,338);
 
@@ -1223,6 +1223,32 @@ $('#dlBtn').onclick=()=>{
   }catch(e){
     const b=$('#dlBtn');b.textContent='التنزيل غير متاح هنا — افتح الملف في المتصفح';
   }
+};
+/* share the certificate itself: the picture when the phone can take a file,
+   otherwise the same text the result screen shares */
+$('#certShare').onclick=()=>{
+  const rec=CERT||S.attempts[0];if(!rec)return;
+  const b=$('#certShare');
+  const flash=m=>{if(!b._t0)b._t0=b.textContent;b.textContent=m;clearTimeout(b._t);b._t=setTimeout(()=>{b.textContent=b._t0;},2400);};
+  const asText=()=>{
+    try{if(navigator.share){navigator.share({text:shareText(rec)}).catch(()=>{});return;}}catch(e){}
+    shareCopy(shareText(rec));flash('اتنسخت ✓');
+  };
+  try{
+    const cv=document.createElement('canvas');
+    paintCert(cv,rec,2);
+    if(!cv.toBlob){asText();return;}
+    cv.toBlob(blob=>{
+      if(!blob){asText();return;}
+      let f=null;
+      try{f=new File([blob],'شهادة-'+(rec.serial||'')+'.png',{type:'image/png'});}catch(e){}
+      if(f&&navigator.canShare&&navigator.canShare({files:[f]})){
+        navigator.share({files:[f],text:shareText(rec)}).catch(()=>{});
+        return;
+      }
+      asText();
+    },'image/png');
+  }catch(e){asText();}
 };
 
 /* ================= share ================= */

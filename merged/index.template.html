@@ -232,8 +232,9 @@ input[type=text]:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 
   #welcome.on{padding:22px 16px}
   .certwrap{grid-template-columns:1fr;gap:14px}
   .certcv{width:100%;max-height:none}
-  .certbtns{flex-direction:row}
-  .certbtns .btn.ghost{flex:0 0 32%}
+  .certbtns{flex-direction:row;flex-wrap:wrap}
+  .certbtns .btn{flex:1 1 100%}
+  .certbtns .btn.ghost{flex:1 1 calc(50% - 5px)}
 }
 
 /* short landscape viewports (phone in landscape, browser chrome eating height) */
@@ -475,6 +476,7 @@ input[type=text]:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 
       <div class="certside">
         <div class="certbtns">
           <button class="btn" id="dlBtn">تحميل الشهادة صورة</button>
+          <button class="btn ghost" id="certShare">شارك الشهادة</button>
           <button class="btn ghost" id="certHome">الرئيسية</button>
         </div>
         <div class="footnote center">الشهادة محفوظة في سجلّك، ويمكنك تحميلها في أي وقت.</div>
