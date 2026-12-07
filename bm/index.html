@@ -1395,6 +1395,23 @@ function renderResult(rec,auto){
   const msg=pct>=90?'ممتاز — إتقان كامل':pct>=75?'جيد جدًا — أنت على الطريق':pct>=50?'مقبول — راجع الأخطاء':(E.scope?'تحتاج مراجعة الدرس':(E.key&&E.key.indexOf('unit:')===0)?'تحتاج مراجعة الوحدة':'تحتاج مراجعة');
   v.textContent=(auto?'انتهى الوقت. ':'')+msg;
   v.style.color=pct>=50?'var(--ok)':'var(--warn)';
+  /* how this attempt compares with the last time on the same exam */
+  (function(){
+    let dl=$('#resDelta');
+    if(!dl){
+      dl=document.createElement('p');dl.id='resDelta';
+      dl.style.cssText='margin:6px 0 0;font-size:12.5px;line-height:1.7;unicode-bidi:plaintext';
+      v.parentNode.insertBefore(dl,v.nextSibling);
+    }
+    if(E.practice){dl.style.display='none';return;}
+    const prev=(S.attempts||[]).filter(a=>a&&a.key===rec.key&&a.id!==rec.id).sort((a,b)=>b.date-a.date)[0];
+    dl.style.display='';
+    if(!prev){dl.textContent='أول مرة تحل الامتحان ده';dl.style.color='var(--muted)';return;}
+    const d=pct-pctOf(prev);
+    if(d>0){dl.textContent='أحسن من آخر مرة بـ '+ar(d)+'٪ ✓';dl.style.color='var(--ok)';}
+    else if(d<0){dl.textContent='أقل من آخر مرة بـ '+ar(-d)+'٪ — راجع الأخطاء';dl.style.color='var(--warn)';}
+    else{dl.textContent='زي آخر مرة بالظبط ('+ar(pctOf(prev))+'٪)';dl.style.color='var(--muted)';}
+  })();
   const canCert=pct>=70&&!E.practice;
   const cbEl=$('#certBtn');
   if(cbEl){cbEl.style.display=canCert?'':'none';}
