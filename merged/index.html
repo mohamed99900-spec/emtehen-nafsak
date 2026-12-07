@@ -2033,11 +2033,15 @@ function shareResult(rec){
 }
 /* ================= history ================= */
 /* The results log: search by lesson name, and order it by newest or by score. */
-let HIST_Q='',HIST_SORT=(LS.get('imt_hsort','new')||'new');
+let HIST_Q='',HIST_SORT=(LS.get('imt_hsort','new')||'new'),HIST_RANGE=(LS.get('imt_hrange','all')||'all');
 function histRows(){
   let rows=S.attempts.slice();
   const q=HIST_Q.trim();
   if(q)rows=rows.filter(r=>String(r.title||'').indexOf(q)>=0);
+  if(HIST_RANGE==='7'||HIST_RANGE==='30'){
+    const cut=Date.now()-(HIST_RANGE==='7'?7:30)*86400000;
+    rows=rows.filter(r=>r&&r.date&&r.date>=cut);
+  }
   if(HIST_SORT==='hi')rows.sort((a,b)=>pctOf(b)-pctOf(a)||b.date-a.date);
   else if(HIST_SORT==='lo')rows.sort((a,b)=>pctOf(a)-pctOf(b)||b.date-a.date);
   else rows.sort((a,b)=>b.date-a.date);
@@ -2053,7 +2057,7 @@ function renderHistRows(){
   list.innerHTML='';
   const rows=histRows();
   if(!rows.length){
-    list.innerHTML='<div class="empty">مفيش نتايج بالاسم ده.<br>جرّب كلمة تانية.</div>';
+    list.innerHTML=HIST_RANGE==='all'?'<div class="empty">مفيش نتايج بالاسم ده.<br>جرّب كلمة تانية.</div>':'<div class="empty">مفيش نتائج في الفترة دي.<br>جرّب «الكل».</div>';
     return;
   }
   rows.forEach(r=>{
@@ -2102,7 +2106,8 @@ function renderHist(){
   }
   ctl.innerHTML='<input id="histQ" type="search" dir="auto" placeholder="دوّر باسم الدرس أو الامتحان" autocomplete="off" spellcheck="false" '+
     'style="width:100%;box-sizing:border-box;padding:11px 13px;border-radius:13px;border:1px solid rgba(232,200,122,.18);background:rgba(255,255,255,.03);color:#f5f1e6;font-family:inherit;font-size:13px">'+
-    '<div id="histChips" style="display:flex;gap:8px;flex-wrap:wrap"></div>';
+    '<div id="histChips" style="display:flex;gap:8px;flex-wrap:wrap"></div>'+
+    '<div id="histRange" style="display:flex;gap:8px;flex-wrap:wrap"></div>';
   const qEl=$('#histQ');qEl.value=HIST_Q;
   qEl.oninput=()=>{HIST_Q=qEl.value;renderHistRows();};
   const cb=$('#histChips');
@@ -2112,6 +2117,18 @@ function renderHist(){
     b.onclick=()=>{HIST_SORT=c[0];LS.set('imt_hsort',c[0]);renderHist();};
     cb.appendChild(b);
   });
+  const rb=$('#histRange');
+  if(rb){
+    const nowMs=Date.now();
+    const nIn=ms=>S.attempts.filter(r=>r&&r.date&&r.date>=nowMs-ms).length;
+    [['all','الكل',S.attempts.length],['7','آخر ٧ أيام',nIn(7*86400000)],['30','آخر ٣٠ يوم',nIn(30*86400000)]].forEach(c=>{
+      const b=document.createElement('button');b.type='button';
+      b.textContent=c[1]+' ('+ar(c[2])+')';
+      b.style.cssText=histChipStyle(c[0]===HIST_RANGE);
+      b.onclick=()=>{HIST_RANGE=c[0];LS.set('imt_hrange',c[0]);renderHist();};
+      rb.appendChild(b);
+    });
+  }
   const clr=document.createElement('button');
   clr.type='button';clr.id='histClear';clr.textContent='امسح كل النتائج';
   clr.style.cssText='align-self:flex-start;margin-top:4px;padding:7px 12px;border-radius:999px;font-size:12px;cursor:pointer;font-family:inherit;border:1px solid rgba(255,120,120,.35);background:rgba(255,90,90,.06);color:#ff9a9a';
@@ -2127,7 +2144,7 @@ function renderHist(){
   clr.style.alignSelf='auto';clr.style.marginTop='0';
   ctl.appendChild(bar);bar.appendChild(clr);
   const exp=document.createElement('button');
-  exp.type='button';exp.id='histCsv';exp.textContent='تصدير CSV';
+  exp.type='button';exp.id='histCsv';exp.textContent='تصدير CSV';exp.title='بيصدّر اللي ظاهر بعد البحث وفلتر الفترة';
   exp.style.cssText='padding:7px 12px;border-radius:999px;font-size:12px;cursor:pointer;font-family:inherit;border:1px solid rgba(232,200,122,.45);background:rgba(232,200,122,.10);color:#f7e7a8;unicode-bidi:plaintext';
   const flash=msg=>{if(!exp._t0)exp._t0=exp.textContent;exp.textContent=msg;clearTimeout(exp._t);exp._t=setTimeout(()=>{exp.textContent=exp._t0;},2200);};
   const copyTxt=t=>{
