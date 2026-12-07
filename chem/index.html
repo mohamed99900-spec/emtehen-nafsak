@@ -1181,6 +1181,15 @@ function renderHome(){
     const q=vis.reduce((a,l)=>a+l.pool.length,0);
     div.innerHTML=`<div class="head"><div class="dot"></div><div class="t"><h3>${u.title}</h3><p>${ar(vis.length)} دروس · ${ar(q)} سؤالًا في البنك${weakNote(vis)}</p></div><div class="chev">▾</div></div><div class="lessons"></div>`;
     div.querySelector('.head').onclick=()=>div.classList.toggle('open');
+    const um=mistPool().filter(q=>u.lessons.some(l=>l.title===q.lesson));
+    if(um.length){
+      const ub=document.createElement('button');
+      ub.type='button';ub.className='uerrBtn';
+      ub.style.cssText='margin:0 14px 10px;padding:6px 11px;border-radius:999px;font-size:12px;cursor:pointer;font-family:inherit;border:1px solid rgba(232,200,122,.45);background:rgba(232,200,122,.10);color:#f7e7a8';
+      ub.textContent='امتحان أخطاء الوحدة ('+ar(um.length)+')';
+      ub.onclick=(ev)=>{ev.stopPropagation();startExam('uerr:'+u.title);};
+      div.insertBefore(ub,div.querySelector('.lessons'));
+    }
     const box=div.querySelector('.lessons');
     orderLessonsByWeak(vis).forEach(l=>{
       const doneN=l.pool.length?S.attempts.filter(a=>a.scope===l.key).length:0;
@@ -1381,6 +1390,9 @@ function poolFor(key,lesson){
   if(key.startsWith('review:')) return lesson.pool.slice();
   if(key.startsWith('ureview:')){const u=UNITS.find(x=>x.title===key.slice(8));
     return u?u.lessons.flatMap(l=>l.pool):[];}
+  if(key.startsWith('uerr:')){const t=key.slice(5);const u=UNITS.find(x=>x.title===t);
+    const titles=u?u.lessons.map(l=>l.title):[];
+    return seeded(mistPool().filter(q=>titles.indexOf(q.lesson)>=0),23);}
   if(key==='mistakes') return seeded(mistPool(),11);
   if(key.startsWith('mistakes:')){const lk=key.slice(9);const l=LESSONS.find(x=>x.key===lk);
     return seeded(mistPool().filter(q=>!l||q.lesson===l.title),11);}
@@ -1395,6 +1407,7 @@ function examTitle(key,lesson){
   if(key.startsWith('unit:')) return 'امتحان '+key.slice(5);
   if(key.startsWith('review:')) return 'مراجعة '+lesson.title;
   if(key.startsWith('ureview:')) return 'مراجعة وحدة '+key.slice(8);
+  if(key.startsWith('uerr:')) return 'امتحان أخطاء '+key.slice(5);
   if(key==='mistakes') return 'امتحان الأخطاء';
   if(key.startsWith('mistakes:')){const l=LESSONS.find(x=>x.key===key.slice(9));return 'امتحان أخطاء '+(l?l.title:'');}
   if(key.startsWith('practice:')) return 'تدريب — '+(lesson?lesson.title:'');
@@ -1406,7 +1419,7 @@ function examTitle(key,lesson){
 function startExam(key,lesson,review){
   lesson=lesson||LESSONS.find(l=>key.includes(l.key));
   let pool=poolFor(key,lesson);
-  let n=key==='final'?Math.min(80,pool.length):key==='quick'?Math.min(10,pool.length):key==='hardmist'?Math.min(10,pool.length):key==='prefinal'?Math.min(20,pool.length):key.startsWith('practice:')?Math.min(25,pool.length):Math.min(examSize(),pool.length);
+  let n=key==='final'?Math.min(80,pool.length):key==='quick'?Math.min(10,pool.length):key==='hardmist'?Math.min(10,pool.length):key==='prefinal'?Math.min(20,pool.length):key.startsWith('uerr:')?Math.min(20,pool.length):key.startsWith('practice:')?Math.min(25,pool.length):Math.min(examSize(),pool.length);
   if(review) n=key==='prefinal'?Math.min(20,pool.length):pool.length;
   const qs=pool.slice(0,n);
   if(!qs.length)return;
