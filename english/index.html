@@ -823,6 +823,28 @@ function dayGoal(){
     '</div>'+
   '</div>';
 }
+/* the time of day you score best in: needs real attempts, never guessed */
+const TIME_MIN=5;
+function bestTime(){
+  const bands=[
+    {h:[5,6,7,8],label:'من ٥ لـ ٩ الصبح'},
+    {h:[9,10,11,12],label:'من ٩ لـ ١ الضهر'},
+    {h:[13,14,15,16],label:'من ١ لـ ٥ بعد الضهر'},
+    {h:[17,18,19,20],label:'من ٥ لـ ٩ بالليل'},
+    {h:[21,22,23,0,1,2,3,4],label:'بالليل بعد ٩'}
+  ];
+  const rows=(S.attempts||[]).filter(a=>a&&a.date&&a.total>0);
+  if(rows.length<TIME_MIN)return '';
+  let best=null;
+  bands.forEach(b=>{
+    const set=rows.filter(a=>b.h.indexOf(new Date(a.date).getHours())>=0);
+    if(!set.length)return;
+    const avg=set.reduce((s,a)=>s+(a.score/a.total),0)/set.length*100;
+    if(!best||avg>best.avg+0.5||(Math.abs(avg-best.avg)<=0.5&&set.length>best.n))best={label:b.label,avg:avg,n:set.length};
+  });
+  if(!best)return '';
+  return '<p style="margin:8px 0 0;font-size:12.5px;color:#a3a196;unicode-bidi:plaintext">أحسن وقت لمذاكرتك: <b style="color:#e8c87a">'+best.label+'</b> (متوسط '+ar(Math.round(best.avg))+'٪)</p>';
+}
 function renderWeek(){
   const pc=$('#planCard');
   if(!pc||!pc.parentNode)return;
@@ -830,7 +852,7 @@ function renderWeek(){
   if(!wc){wc=document.createElement('div');wc.id='weekCard';pc.parentNode.insertBefore(wc,pc);}
   const w=weekStats();
   if(!w.n){
-    wc.innerHTML='<div class="card pad"><h3 style="margin:0 0 6px">آخر ٧ أيام</h3><p style="margin:0;color:#a3a196;font-size:13px;line-height:1.8">لسه مفيش امتحانات في آخر أسبوع — ابدأ بدرس واحد النهاردة.</p>'+dayGoal()+weekGoal()+monthLine()+'<div id="weakUnit" style="margin-top:10px"></div></div>';
+    wc.innerHTML='<div class="card pad"><h3 style="margin:0 0 6px">آخر ٧ أيام</h3><p style="margin:0;color:#a3a196;font-size:13px;line-height:1.8">لسه مفيش امتحانات في آخر أسبوع — ابدأ بدرس واحد النهاردة.</p>'+dayGoal()+weekGoal()+monthLine()+bestTime()+'<div id="weakUnit" style="margin-top:10px"></div></div>';
     renderWeakUnit();
     return;
   }
@@ -838,7 +860,7 @@ function renderWeek(){
     '<div class="stat"><div class="v">'+ar(w.n)+'</div><div class="k">امتحان</div></div>'+
     '<div class="stat"><div class="v">'+ar(w.avg)+'٪</div><div class="k">متوسط النتيجة</div></div>'+
     '<div class="stat"><div class="v">'+ar(w.days)+' من ٧</div><div class="k">أيام مذاكرة</div></div></div>'+
-    '<p style="margin:10px 0 0;font-size:12.5px;color:#e8c87a">'+streakText(streakDays())+'</p>'+dayGoal()+weekGoal()+monthLine()+'<div id="weakUnit" style="margin-top:10px"></div></div>';
+    '<p style="margin:10px 0 0;font-size:12.5px;color:#e8c87a">'+streakText(streakDays())+'</p>'+dayGoal()+weekGoal()+monthLine()+bestTime()+'<div id="weakUnit" style="margin-top:10px"></div></div>';
   renderWeakUnit();
 }
 
