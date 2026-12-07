@@ -51,6 +51,76 @@ function mistUpdate(qs,ans){
   mistSave(m);
 }
 
+/* ================= mistake flashcards ================= */
+/* A card drill over the real mistakes notebook: the question first, tap to see
+   the right answer, then say whether you knew it. "فهمتها" takes one mistake off
+   the notebook, exactly like answering that question right in an exam. */
+let FCDECK=[],FCI=0,FCREV=false;
+function fcClose(){const ov=$('#fcOv');if(ov)ov.remove();renderHome();}
+function fcRender(){
+  const body=$('#fcBody'),cnt=$('#fcCount'),bar=$('#fcBar');
+  if(!body)return;
+  const letters=['أ','ب','ج','د'];
+  if(!FCDECK.length){
+    body.innerHTML='<p style="margin:0;font-size:13.5px;color:#a3a196;line-height:1.9;text-align:center">مفيش أسئلة في دفتر الأخطاء دلوقتي.<br>اعمل امتحان، وأي سؤال تغلط فيه هتلاقيه هنا كبطاقة.</p>';
+    if(cnt)cnt.textContent='';
+    if(bar)bar.style.display='none';
+    return;
+  }
+  if(FCI>=FCDECK.length){
+    body.innerHTML='<p style="margin:0;font-size:14px;color:#7ee0a8;line-height:1.9;text-align:center">خلصت البطاقات ✓<br>'+
+      cntPhrase(FCDECK.length,'بطاقة واحدة','بطاقتين','بطاقات','بطاقة')+' راجعتهم.</p>';
+    if(cnt)cnt.textContent='';
+    if(bar)bar.style.display='none';
+    return;
+  }
+  const q=FCDECK[FCI];
+  if(cnt)cnt.textContent=ar(FCI+1)+' من '+ar(FCDECK.length);
+  if(bar)bar.style.display='flex';
+  let html='<div style="font-size:11.5px;color:#a3a196;margin:0 0 6px;unicode-bidi:plaintext">'+(q.section||'')+'</div>'+
+    '<div style="font-size:15px;line-height:1.95;unicode-bidi:plaintext">'+q.stem+'</div>';
+  if(FCREV){
+    html+='<div style="margin-top:12px;font-size:13.5px;line-height:1.9;color:#7ee0a8;unicode-bidi:plaintext">الإجابة الصحيحة: '+letters[q.answer]+' — '+q.options[q.answer]+'</div>';
+  }else{
+    html+='<p style="margin:12px 0 0;font-size:12.5px;color:#a3a196">دوس على البطاقة عشان تشوف الإجابة.</p>';
+  }
+  body.innerHTML=html;
+  const k=$('#fcKnew'),g=$('#fcAgain');
+  if(k)k.style.display=FCREV?'':'none';
+  if(g)g.style.display=FCREV?'':'none';
+}
+function fcNext(knew){
+  const q=FCDECK[FCI];
+  if(knew&&q){
+    const m=mistAll();
+    if(m[q.id]){if(m[q.id]<=1)delete m[q.id];else m[q.id]=m[q.id]-1;mistSave(m);}
+  }
+  FCI++;FCREV=false;fcRender();
+}
+function openCards(){
+  FCDECK=mistPool().slice().sort(()=>Math.random()-0.5).slice(0,30);
+  FCI=0;FCREV=false;
+  let ov=$('#fcOv');
+  if(!ov){
+    ov=document.createElement('div');ov.id='fcOv';
+    ov.style.cssText='position:fixed;inset:0;z-index:140;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(9,8,5,.92)';
+    ov.innerHTML='<div class="card pad" style="max-width:420px;width:100%">'+
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 12px">'+
+        '<h3 style="margin:0;font-size:16px">بطاقات الأخطاء</h3>'+
+        '<span id="fcCount" style="font-size:12px;color:#a3a196;flex:none"></span></div>'+
+      '<div id="fcBody" style="min-height:160px;cursor:pointer;display:flex;flex-direction:column;justify-content:center"></div>'+
+      '<div id="fcBar" style="display:flex;gap:8px;margin-top:16px">'+
+        '<button class="btn" id="fcKnew" type="button" style="flex:1">فهمتها</button>'+
+        '<button class="btn ghost" id="fcAgain" type="button" style="flex:1">لسه محتاج أراجعها</button></div>'+
+      '<button class="btn ghost" id="fcCloseBtn" type="button" style="width:100%;margin-top:9px">قفل</button></div>';
+    document.body.appendChild(ov);
+    $('#fcBody').onclick=()=>{if(!FCREV&&FCI<FCDECK.length){FCREV=true;fcRender();}};
+    $('#fcKnew').onclick=(ev)=>{ev.stopPropagation();fcNext(true);};
+    $('#fcAgain').onclick=(ev)=>{ev.stopPropagation();fcNext(false);};
+    $('#fcCloseBtn').onclick=()=>fcClose();
+  }
+  fcRender();
+}
 /* ================= resume an open exam ================= */
 /* The exam in progress is saved after every answer, so closing the page (or the
    app) never loses it: the home screen offers to continue with the time left. */
@@ -603,8 +673,9 @@ function renderHome(){
       mc.innerHTML=`<div class="card unit open"><div class="head" id="mistGo"><div class="dot"></div>
         <div class="t"><h3>أخطائي</h3><p>${ar(mn)} سؤالًا غلطت فيه${mb!==null?' · أفضل نتيجة '+ar(mb)+'٪':''}</p></div>
         <div class="badge">${mb!==null?ar(mb)+'٪':'ذاكرها'}</div></div>`+
-        `<div style="padding:0 14px 12px"><button type="button" id="mistClear" style="padding:6px 11px;border-radius:999px;font-size:12px;cursor:pointer;font-family:inherit;border:1px solid rgba(255,120,120,.35);background:rgba(255,90,90,.06);color:#ff9a9a">امسح دفتر الأخطاء</button></div></div>`;
+        `<div style="padding:0 14px 12px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="mistCards" style="padding:6px 11px;border-radius:999px;font-size:12px;cursor:pointer;font-family:inherit;border:1px solid rgba(232,200,122,.45);background:rgba(232,200,122,.10);color:#f7e7a8">بطاقات الأخطاء</button><button type="button" id="mistClear" style="padding:6px 11px;border-radius:999px;font-size:12px;cursor:pointer;font-family:inherit;border:1px solid rgba(255,120,120,.35);background:rgba(255,90,90,.06);color:#ff9a9a">امسح دفتر الأخطاء</button></div></div>`;
       $('#mistGo').onclick=()=>startExam('mistakes');
+      $('#mistCards').onclick=(ev)=>{ev.stopPropagation();openCards();};
       mistLessonList(mc);
       $('#mistClear').onclick=(ev)=>{
         ev.stopPropagation();
