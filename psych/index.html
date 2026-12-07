@@ -923,6 +923,29 @@ function unitStats(){
     return {title:u.title,avg:n?Math.round(sum/n):null,n:n};
   });
 }
+function weakUnits(n){
+  return unitStats().filter(u=>u.avg!==null).sort((a,b)=>a.avg-b.avg).slice(0,n);
+}
+function preFinalPool(){
+  const ps=[];
+  weakUnits(3).forEach(w=>{const u=UNITS.find(x=>x.title===w.title);
+    if(u)u.lessons.forEach(l=>{l.pool.forEach(q=>ps.push(q));});});
+  return ps;
+}
+function preFinalCard(){
+  const fc=$('#finalCard');if(!fc)return;
+  const tried=unitStats().filter(u=>u.avg!==null).sort((a,b)=>a.avg-b.avg);
+  const tot=tried.reduce((s,u)=>s+u.n,0);
+  if(tried.length<2||tot<3)return;
+  const card=fc.firstElementChild;if(!card)return;
+  const top=tried.slice(0,3);
+  const cnt=Math.min(20,top.reduce((s,w)=>{const u=UNITS.find(x=>x.title===w.title);
+    return s+(u?u.lessons.reduce((t,l)=>t+l.pool.length,0):0);},0));
+  const rows=top.map(u=>'<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;direction:rtl;font-size:12.5px;padding:2px 0"><span style="unicode-bidi:plaintext;text-align:right;color:#f5f1e6">'+u.title+'</span><span style="flex:none;font-weight:700;color:#e8c87a">'+ar(u.avg)+'٪</span></div>').join('');
+  card.insertAdjacentHTML('beforeend','<div style="padding:0 14px 12px"><p style="margin:0 0 6px;font-size:12px;color:#a3a196">أضعف وحداتك — مراجعة '+ar(cnt)+' سؤال:</p><div style="margin-bottom:10px">'+rows+'</div><button type="button" id="preFinalGo" style="display:block;width:100%;box-sizing:border-box;padding:10px 12px;border-radius:13px;font-family:inherit;font-size:12.5px;cursor:pointer;text-align:right;border:1px solid rgba(232,200,122,.2);background:rgba(255,255,255,.03);color:#f5f1e6">راجعهم الأول</button></div>');
+  const b=$('#preFinalGo');
+  if(b)b.onclick=(ev)=>{ev.stopPropagation();startExam('prefinal',null,true);};
+}
 function renderWeakUnit(){
   const host=$('#weakUnit');if(!host)return;
   const tried=unitStats().filter(u=>u.avg!==null).sort((a,b)=>a.avg-b.avg);
@@ -1186,6 +1209,7 @@ function renderHome(){
     <div class="t"><h3>الامتحان الشامل</h3><p>${ar(Math.min(80,ALL.length))} سؤال اختيار من متعدد على المنهج كله</p></div>
     <div class="badge ${fb!==null?'done':''}">${fb!==null?ar(fb)+'٪':'ابدأ'}</div></div></div>`;
   $('#finalGo').onclick=()=>startExam('final');
+  preFinalCard();
   // resume an exam that was left open
   const rc=$('#resumeCard');
   if(rc){
@@ -1362,6 +1386,7 @@ function poolFor(key,lesson){
     return seeded(mistPool().filter(q=>!l||q.lesson===l.title),11);}
   if(key.startsWith('practice:')) return seeded(lesson?lesson.pool:[],Math.floor(Math.random()*99991));
   if(key==='hardmist') return seeded(hardMistPool(),13);
+  if(key==='prefinal') return seeded(preFinalPool(),17);
   if(key==='quick') return seeded(ALL,Math.floor(Math.random()*99991));
   return seeded(ALL,3);
 }
@@ -1374,14 +1399,15 @@ function examTitle(key,lesson){
   if(key.startsWith('mistakes:')){const l=LESSONS.find(x=>x.key===key.slice(9));return 'امتحان أخطاء '+(l?l.title:'');}
   if(key.startsWith('practice:')) return 'تدريب — '+(lesson?lesson.title:'');
   if(key==='hardmist') return 'امتحان أصعب أسئلتك';
+  if(key==='prefinal') return 'مراجعة قبل الامتحان الشامل';
   if(key==='quick') return 'تحدي سريع';
   return 'الامتحان الشامل';
 }
 function startExam(key,lesson,review){
   lesson=lesson||LESSONS.find(l=>key.includes(l.key));
   let pool=poolFor(key,lesson);
-  let n=key==='final'?Math.min(80,pool.length):key==='quick'?Math.min(10,pool.length):key==='hardmist'?Math.min(10,pool.length):key.startsWith('practice:')?Math.min(25,pool.length):Math.min(examSize(),pool.length);
-  if(review) n=pool.length;
+  let n=key==='final'?Math.min(80,pool.length):key==='quick'?Math.min(10,pool.length):key==='hardmist'?Math.min(10,pool.length):key==='prefinal'?Math.min(20,pool.length):key.startsWith('practice:')?Math.min(25,pool.length):Math.min(examSize(),pool.length);
+  if(review) n=key==='prefinal'?Math.min(20,pool.length):pool.length;
   const qs=pool.slice(0,n);
   if(!qs.length)return;
   const pr=key.startsWith('practice:');
@@ -1456,7 +1482,7 @@ $('#prevBtn').onclick=()=>{if(E.i>0){E.i--;renderQ();saveLive();}};
 $('#nextBtn').onclick=()=>{
   if(E.i<E.qs.length-1){E.i++;renderQ();saveLive();return;}
   if(E.review){
-    if(E.key&&E.key.indexOf('ureview:')===0){renderHome();go('home');return;}
+    if(E.key&&(E.key.indexOf('ureview:')===0||E.key==='prefinal')){renderHome();go('home');return;}
     go('lesson');return;
   }
   const un=E.ans.filter(a=>a<0).length;
@@ -1469,7 +1495,7 @@ $('#nextBtn').onclick=()=>{
 };
 $('#quitBtn').onclick=()=>{
   if(E&&!E.review&&!confirm('هل تريد الخروج من الامتحان؟ سيُلغى تقدمك في هذه المحاولة.'))return;
-  clearInterval(TICK);clearLive();if(E)E.paused=false;pauseSync();go('lesson');
+  clearInterval(TICK);clearLive();if(E)E.paused=false;pauseSync();go((E&&E.key==='prefinal')?'home':'lesson');
 };
 /* ================= pause ================= */
 /* The student can stop the clock mid-exam (a phone call, a break): the timer
