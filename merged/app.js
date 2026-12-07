@@ -676,6 +676,8 @@ function poolFor(key,lesson){
     return seeded(u?u.lessons.flatMap(l=>l.pool):[],7);
   }
   if(key.startsWith('review:')) return lesson.pool.slice();
+  if(key.startsWith('ureview:')){const u=UNITS.find(x=>x.title===key.slice(8));
+    return u?u.lessons.flatMap(l=>l.pool):[];}
   if(key==='mistakes') return seeded(mistPool(),11);
   if(key.startsWith('mistakes:')){const lk=key.slice(9);const l=LESSONS.find(x=>x.key===lk);
     return seeded(mistPool().filter(q=>!l||q.lesson===l.title),11);}
@@ -687,6 +689,7 @@ function examTitle(key,lesson){
   if(key.startsWith('lesson:')) return lesson.title+' — امتحان '+ar((+key.split(':')[2])||1);
   if(key.startsWith('unit:')) return 'امتحان '+key.slice(5);
   if(key.startsWith('review:')) return 'مراجعة '+lesson.title;
+  if(key.startsWith('ureview:')) return 'مراجعة وحدة '+key.slice(8);
   if(key==='mistakes') return 'امتحان الأخطاء';
   if(key.startsWith('mistakes:')){const l=LESSONS.find(x=>x.key===key.slice(9));return 'امتحان أخطاء '+(l?l.title:'');}
   if(key.startsWith('practice:')) return 'تدريب — '+(lesson?lesson.title:'');
@@ -771,7 +774,10 @@ function renderQ(){
 $('#prevBtn').onclick=()=>{if(E.i>0){E.i--;renderQ();saveLive();}};
 $('#nextBtn').onclick=()=>{
   if(E.i<E.qs.length-1){E.i++;renderQ();saveLive();return;}
-  if(E.review){go('lesson');return;}
+  if(E.review){
+    if(E.key&&E.key.indexOf('ureview:')===0){renderHome();go('home');return;}
+    go('lesson');return;
+  }
   const un=E.ans.filter(a=>a<0).length;
   if(un>0){
     $('#nextBtn').textContent='تأكيد التسليم ('+ar(un)+' بلا إجابة)';
@@ -852,7 +858,7 @@ function renderResult(rec,auto){
   ring.setAttribute('stroke-dashoffset',c);
   setTimeout(()=>ring.setAttribute('stroke-dashoffset',c*(1-pct/100)),60);
   const v=$('#resVerdict');
-  const msg=pct>=90?'ممتاز — إتقان كامل':pct>=75?'جيد جدًا — أنت على الطريق':pct>=50?'مقبول — راجع الأخطاء':'تحتاج مراجعة الدرس';
+  const msg=pct>=90?'ممتاز — إتقان كامل':pct>=75?'جيد جدًا — أنت على الطريق':pct>=50?'مقبول — راجع الأخطاء':(E.scope?'تحتاج مراجعة الدرس':(E.key&&E.key.indexOf('unit:')===0)?'تحتاج مراجعة الوحدة':'تحتاج مراجعة');
   v.textContent=(auto?'انتهى الوقت. ':'')+msg;
   v.style.color=pct>=50?'var(--ok)':'var(--warn)';
   const canCert=pct>=70&&!E.practice;
@@ -918,7 +924,9 @@ function renderResult(rec,auto){
   const rb=$('#revBtn');
   if(rb){
     const l=LESSONS.find(x=>x.key===E.scope);
-    if(l&&pct<70){rb.style.display='';rb.onclick=()=>startExam('review:'+l.key,l,true);}
+    const uk=(E.key&&E.key.indexOf('unit:')===0)?E.key.slice(5):'';
+    if(l&&pct<70){rb.style.display='';rb.textContent='راجع الدرس';rb.onclick=()=>startExam('review:'+l.key,l,true);}
+    else if(uk&&pct<70){rb.style.display='';rb.textContent='راجع دروس الوحدة';rb.onclick=()=>startExam('ureview:'+uk,null,true);}
     else{rb.style.display='none';}
   }
 }
