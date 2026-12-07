@@ -369,6 +369,7 @@ input[type=text]:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 
         <div class="sect"><h2>الامتحان الشامل</h2></div>
         <div id="finalCard"></div>
         <div id="resumeCard"></div>
+        <div id="lastExamCard"></div>
         <div id="mistCard"></div>
         <div id="backupCard"></div>
       </aside>
@@ -550,7 +551,7 @@ function mistUpdate(qs,ans){
    app) never loses it: the home screen offers to continue with the time left. */
 function liveStoreKey(){return 'imt_live_'+(ACTIVE||'');}
 function saveLive(){
-  if(!E||E.review||E.practice||!E.qs||!E.qs.length)return;
+  if(!E||E.review||E.practice||E.done||!E.qs||!E.qs.length)return;
   try{LS.set(liveStoreKey(),{key:E.key,scope:E.scope,title:E.title,ids:E.qs.map(q=>q.id),
     ans:E.ans.slice(),flags:(E.flags||[]).slice(),i:E.i,left:E.left,started:E.started,paused:!!E.paused,ts:Date.now()});}catch(e){}
 }
@@ -710,7 +711,7 @@ function initSearch(){
   });
 }
 
-function go(id){$$('.screen').forEach(s=>s.classList.remove('on'));const el=$('#'+id);el.classList.add('on');window.scrollTo(0,0);document.body.dataset.scr=id;if(id==='home'){try{renderLast();}catch(e){}}}
+function go(id){$$('.screen').forEach(s=>s.classList.remove('on'));const el=$('#'+id);el.classList.add('on');window.scrollTo(0,0);document.body.dataset.scr=id;if(id==='home'){try{renderLast();}catch(e){}try{renderLastExam();}catch(e){}}}
 
 /* seeded shuffle */
 function rnd(seed){let x=Math.sin(seed*9301+49297)*233280;return x-Math.floor(x);}
@@ -836,6 +837,38 @@ function orderLessonsByWeak(list){
 function weakNote(list){
   return list.some(l=>lessonStats(l.key).avg!==null)?' · مرتّبة بالأضعف الأول':'';
 }
+/* ================= last exam review ================= */
+/* A home card that reopens the questions of the last exam the student finished,
+   with their own answers and the correct ones — the same review screen as the result. */
+function lastExamKey(){return 'imt_lastx_'+((typeof ACTIVE!=='undefined'&&ACTIVE)?ACTIVE:'');}
+function lastExamSnap(){try{return LS.get(lastExamKey(),null);}catch(e){return null;}}
+function openLastExam(){
+  const sn=lastExamSnap();
+  if(!sn||!sn.ids||!sn.ids.length)return false;
+  const qs=sn.ids.map(findQ).filter(Boolean);
+  if(qs.length!==sn.ids.length)return false;
+  const total=sn.total||qs.length;
+  const rec={id:'R'+sn.date,key:sn.key,title:sn.title,scope:sn.scope||'',score:sn.score,total:total,
+    pct:Math.round(sn.score/total*100),date:sn.date,serial:sn.serial||''};
+  E={key:sn.key,title:sn.title,scope:sn.scope||'',qs:qs,ans:(sn.ans||[]).slice(),i:0,review:false,
+    practice:false,notimer:true,done:true,left:0,secs:0,started:sn.date,
+    flags:(sn.flags&&sn.flags.length===qs.length)?sn.flags.slice():new Array(qs.length).fill(false)};
+  clearInterval(TICK);
+  renderResult(rec,false);
+  go('result');
+  return true;
+}
+function renderLastExam(){
+  const lc=$('#lastExamCard');if(!lc)return;
+  const sn=lastExamSnap();
+  if(!sn||!sn.ids||!sn.ids.length||loadLive()){lc.innerHTML='';return;}
+  const total=sn.total||sn.ids.length;
+  const p=Math.round(sn.score/total*100);
+  lc.innerHTML='<div class="card unit open"><div class="head" id="lastExamGo"><div class="dot"></div>'+
+    '<div class="t"><h3>راجع آخر امتحان</h3><p>'+sn.title+' · '+ar(sn.score)+' من '+ar(total)+' · '+ARDATE(sn.date)+'</p></div>'+
+    '<div class="badge done">'+ar(p)+'٪</div></div></div>';
+  const el=$('#lastExamGo');if(el)el.onclick=openLastExam;
+}
 function renderHome(){
   $('#whoName').textContent=S.name||'طالب';
   $('#av').textContent=(S.name||'ط').trim().charAt(0);
@@ -901,6 +934,7 @@ function renderHome(){
   renderPlan();
   renderQuick();
   renderBackup();
+  renderLastExam();
   // final exam
   const fc=$('#finalCard');
   const fb=bestOf('final');
@@ -1205,9 +1239,11 @@ function submit(auto){
   const pct=Math.round(correct/total*100);
   const rec={id:'A'+Date.now(),key:E.key,title:E.title,scope:E.scope,score:correct,total,pct,
     date:Date.now(),serial:'IMT-'+String(Date.now()).slice(-6)+'-'+Math.floor(Math.random()*900+100)};
-  E.result=rec;
+  E.result=rec;E.done=true;
   mistUpdate(E.qs,E.ans);
-  if(!E.practice){S.attempts.unshift(rec);save();}
+  if(!E.practice){S.attempts.unshift(rec);save();
+    try{LS.set(lastExamKey(),{key:E.key,title:E.title,scope:E.scope||'',date:rec.date,score:correct,total:total,
+      serial:rec.serial||'',ans:E.ans.slice(),ids:E.qs.map(q=>q.id),flags:(E.flags||[]).slice()});}catch(e){}}
   renderResult(rec,auto);
   go('result');
 }
