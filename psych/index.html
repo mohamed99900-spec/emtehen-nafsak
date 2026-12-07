@@ -888,6 +888,33 @@ function monthLine(){
   return '<p style="margin:9px 0 0;padding-top:9px;border-top:1px solid rgba(232,200,122,.14);font-size:12px;color:#a3a196">'+
     'آخر ٣٠ يوم: '+b(exams)+' · متوسط '+b(ar(m.avg)+'٪')+' · مذاكرة في '+b(days)+'</p>';
 }
+/* a weekly goal for this subject alone: cover 3, 5 or 10 different lessons in seven days */
+const SUB_GOALS=[3,5,10];
+function subGoalN(){const v=+LS.get('imt_subgoal',5);return SUB_GOALS.indexOf(v)>=0?v:5;}
+function setSubGoal(g){const v=+g;if(SUB_GOALS.indexOf(v)>=0)LS.set('imt_subgoal',v);renderHome();}
+function subGoalLine(){
+  const goal=subGoalN();
+  const from=Date.now()-7*24*3600*1000;
+  const seen={};
+  S.attempts.forEach(a=>{if(!a||!a.date||a.date<from)return;const k=String(a.key||'');if(k.indexOf('lesson:')!==0)return;const lk=k.split(':')[1];if(lk)seen[lk]=1;});
+  const n=Object.keys(seen).length;
+  const done=n>=goal;
+  const pct=Math.min(100,Math.round(n/goal*100));
+  const chips=SUB_GOALS.map(g=>'<button type="button" onclick="setSubGoal('+g+')" style="padding:4px 10px;border-radius:999px;font-size:11.5px;cursor:pointer;font-family:inherit;border:1px solid '+(g===goal?'transparent':'rgba(232,200,122,.2)')+';'+(g===goal?'background:linear-gradient(135deg,#f7e7a8,#c9a227);color:#231a05;':'background:rgba(255,255,255,.03);color:#f5f1e6;')+'">'+ar(g)+'</button>').join('');
+  const label=done
+    ?'خلص هدف المادة ✓ ('+cntPhrase(n,'درس واحد','درسين','دروس','درس')+' في ٧ أيام)'
+    :'هدف المادة: '+ar(n)+' من '+ar(goal)+' دروس الأسبوع ده';
+  return '<div style="margin:12px 0 0;padding-top:10px;border-top:1px solid rgba(232,200,122,.14)">'+
+    '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;color:#a3a196;margin-bottom:6px">'+
+      '<span style="unicode-bidi:plaintext">'+label+'</span>'+
+      '<span style="color:'+(done?'#7ee0a8':'#e8c87a')+';font-weight:700;flex:none">'+ar(pct)+'٪</span>'+
+    '</div>'+
+    '<div style="display:flex;justify-content:flex-start;direction:rtl;height:7px;border-radius:999px;background:rgba(255,255,255,.07);overflow:hidden">'+
+      '<i style="display:block;height:100%;width:'+pct+'%;border-radius:999px;background:linear-gradient(90deg,#c9a227,#f7e7a8)"></i>'+
+    '</div>'+
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">'+chips+'</div>'+
+  '</div>';
+}
 /* a simple weekly goal: five exams in seven days, with a progress bar */
 const WEEK_GOAL=5;
 function weekGoal(){
@@ -1020,7 +1047,7 @@ function renderWeek(){
   if(!wc){wc=document.createElement('div');wc.id='weekCard';pc.parentNode.insertBefore(wc,pc);}
   const w=weekStats();
   if(!w.n){
-    wc.innerHTML='<div class="card pad"><h3 style="margin:0 0 6px">آخر ٧ أيام</h3><p style="margin:0;color:#a3a196;font-size:13px;line-height:1.8">لسه مفيش امتحانات في آخر أسبوع — ابدأ بدرس واحد النهاردة.</p>'+dayGoal()+dayStudy()+weekGoal()+monthLine()+bestTime()+'<div id="weakUnit" style="margin-top:10px"></div></div>';
+    wc.innerHTML='<div class="card pad"><h3 style="margin:0 0 6px">آخر ٧ أيام</h3><p style="margin:0;color:#a3a196;font-size:13px;line-height:1.8">لسه مفيش امتحانات في آخر أسبوع — ابدأ بدرس واحد النهاردة.</p>'+dayGoal()+dayStudy()+weekGoal()+subGoalLine()+monthLine()+bestTime()+'<div id="weakUnit" style="margin-top:10px"></div></div>';
     renderWeakUnit();
     return;
   }
@@ -1028,7 +1055,7 @@ function renderWeek(){
     '<div class="stat"><div class="v">'+ar(w.n)+'</div><div class="k">امتحان</div></div>'+
     '<div class="stat"><div class="v">'+ar(w.avg)+'٪</div><div class="k">متوسط النتيجة</div></div>'+
     '<div class="stat"><div class="v">'+ar(w.days)+' من ٧</div><div class="k">أيام مذاكرة</div></div></div>'+
-    '<p style="margin:10px 0 0;font-size:12.5px;color:#e8c87a">'+streakText(streakDays())+'</p>'+dayGoal()+dayStudy()+weekGoal()+monthLine()+bestTime()+'<div id="weakUnit" style="margin-top:10px"></div></div>';
+    '<p style="margin:10px 0 0;font-size:12.5px;color:#e8c87a">'+streakText(streakDays())+'</p>'+dayGoal()+dayStudy()+weekGoal()+subGoalLine()+monthLine()+bestTime()+'<div id="weakUnit" style="margin-top:10px"></div></div>';
   renderWeakUnit();
 }
 
