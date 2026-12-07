@@ -436,6 +436,30 @@ function mistLessonList(host){
   const holder=clr?clr.parentNode:null;
   if(holder&&holder.parentNode===card)card.insertBefore(box,holder);else card.appendChild(box);
 }
+/* ================= retake the last failing exam ================= */
+/* The most recent exam under 70% comes back as a card, one tap to try it again. */
+function lastFail(){
+  const rows=S.attempts.filter(a=>a&&a.key&&pctOf(a)<70&&String(a.key).indexOf('mistakes')!==0);
+  if(!rows.length)return null;
+  return rows.slice().sort((a,b)=>(b.date||0)-(a.date||0))[0];
+}
+function retryExam(a){
+  const k=String((a&&a.key)||'');
+  if(k.indexOf('lesson:')===0){const l=LESSONS.find(x=>x.key===a.scope);startExam(k,l);return true;}
+  if(k.indexOf('unit:')===0||k==='final'||k==='quick'){startExam(k);return true;}
+  return false;
+}
+function renderRetry(){
+  const rc=$('#retryCard');if(!rc)return;
+  const a=lastFail();
+  if(!a||loadLive()){rc.innerHTML='';return;}
+  const total=a.total||0;
+  rc.innerHTML='<div class="card unit open"><div class="head" id="retryGo"><div class="dot"></div>'+
+    '<div class="t"><h3>أعد آخر امتحان</h3><p>'+a.title+' · '+ar(a.score)+' من '+ar(total)+' · '+ARDATE(a.date)+'</p></div>'+
+    '<div class="badge">أعد</div></div></div>';
+  const b=$('#retryGo');
+  if(b)b.onclick=()=>{if(!retryExam(a))renderHome();};
+}
 function renderHome(){
   $('#whoName').textContent=S.name||'طالب';
   $('#av').textContent=(S.name||'ط').trim().charAt(0);
@@ -502,6 +526,7 @@ function renderHome(){
   renderQuick();
   renderBackup();
   renderLastExam();
+  renderRetry();
   // final exam
   const fc=$('#finalCard');
   const fb=bestOf('final');
