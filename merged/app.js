@@ -54,6 +54,11 @@ function mistUpdate(qs,ans){
 /* ================= the questions you keep getting wrong ================= */
 /* Only real notebook entries whose counter reached 2 or more: missed more than
    once. Nothing here is invented, and the section stays hidden when there is none. */
+function hardMistPool(){
+  const m=mistAll();
+  const src=(typeof BANK_ALL!=='undefined')?BANK_ALL.filter(q=>q.subject===ACTIVE):BANK;
+  return src.filter(q=>(m[q.id]||0)>=2).sort((a,b)=>(m[b.id]||0)-(m[a.id]||0));
+}
 function hardMistList(host){
   const m=mistAll();
   const src=(typeof BANK_ALL!=='undefined')?BANK_ALL.filter(q=>q.subject===ACTIVE):BANK;
@@ -86,6 +91,12 @@ function hardMistList(host){
   b.textContent='بطاقات أصعب الأسئلة';
   b.onclick=(ev)=>{ev.stopPropagation();openCards(hard);};
   box.appendChild(b);
+  const e=document.createElement('button');
+  e.type='button';e.id='hardExam';
+  e.style.cssText='align-self:flex-start;margin-top:2px;padding:6px 11px;border-radius:999px;font-size:12px;cursor:pointer;font-family:inherit;border:1px solid rgba(232,200,122,.45);background:rgba(232,200,122,.10);color:#f7e7a8';
+  e.textContent='امتحان أصعب أسئلتك';
+  e.onclick=(ev)=>{ev.stopPropagation();startExam('hardmist');};
+  box.appendChild(e);
   card.appendChild(box);
 }
 /* ================= mistake flashcards ================= */
@@ -887,6 +898,7 @@ function poolFor(key,lesson){
   if(key.startsWith('mistakes:')){const lk=key.slice(9);const l=LESSONS.find(x=>x.key===lk);
     return seeded(mistPool().filter(q=>!l||q.lesson===l.title),11);}
   if(key.startsWith('practice:')) return seeded(lesson?lesson.pool:[],Math.floor(Math.random()*99991));
+  if(key==='hardmist') return seeded(hardMistPool(),13);
   if(key==='quick') return seeded(ALL,Math.floor(Math.random()*99991));
   return seeded(ALL,3);
 }
@@ -898,13 +910,14 @@ function examTitle(key,lesson){
   if(key==='mistakes') return 'امتحان الأخطاء';
   if(key.startsWith('mistakes:')){const l=LESSONS.find(x=>x.key===key.slice(9));return 'امتحان أخطاء '+(l?l.title:'');}
   if(key.startsWith('practice:')) return 'تدريب — '+(lesson?lesson.title:'');
+  if(key==='hardmist') return 'امتحان أصعب أسئلتك';
   if(key==='quick') return 'تحدي سريع';
   return 'الامتحان الشامل';
 }
 function startExam(key,lesson,review){
   lesson=lesson||LESSONS.find(l=>key.includes(l.key));
   let pool=poolFor(key,lesson);
-  let n=key==='final'?Math.min(80,pool.length):key==='quick'?Math.min(10,pool.length):key.startsWith('practice:')?Math.min(25,pool.length):Math.min(examSize(),pool.length);
+  let n=key==='final'?Math.min(80,pool.length):key==='quick'?Math.min(10,pool.length):key==='hardmist'?Math.min(10,pool.length):key.startsWith('practice:')?Math.min(25,pool.length):Math.min(examSize(),pool.length);
   if(review) n=pool.length;
   const qs=pool.slice(0,n);
   if(!qs.length)return;
