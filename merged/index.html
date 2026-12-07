@@ -397,7 +397,7 @@ input[type=text]:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 
       <h1 id="lsTitle"></h1>
       <p id="lsInfo"></p>
     </div>
-    <div class="sect"><h2>الامتحانات</h2><span class="hint">٢٥ سؤال اختيار من متعدد في كل امتحان</span></div>
+    <div class="sect"><h2>الامتحانات</h2><span class="hint">اختار عدد أسئلة الامتحان من الشرائط</span></div>
     <div class="exgrid" id="exams"></div>
     <div class="sect"><h2>مراجعة</h2></div>
     <div class="exgrid">
@@ -1076,6 +1076,28 @@ function renderLessonStats(key){
     '<div class="stat"><div class="v">'+ar(st.avg)+'٪</div><div class="k">متوسط النتيجة</div></div>'+
     '<div class="stat"><div class="v">'+ar(st.best)+'٪</div><div class="k">أفضل نتيجة</div></div></div>';
 }
+/* ================= exam size ================= */
+/* How many questions a lesson exam takes: 10, 25 or 50, and the choice is kept. */
+const EXAM_SIZES=[10,25,50];
+function examSize(){const v=LS.get('imt_examn',25);return EXAM_SIZES.indexOf(v)>=0?v:25;}
+function examSizeBar(key){
+  const grid=$('#exams');if(!grid)return;
+  let bar=$('#exSize');
+  if(!bar){
+    bar=document.createElement('div');bar.id='exSize';
+    bar.style.cssText='display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px';
+    grid.parentNode.insertBefore(bar,grid);
+  }
+  bar.innerHTML='<span style="font-size:12px;color:#a3a196;unicode-bidi:plaintext">عدد أسئلة الامتحان:</span>';
+  const cur=examSize();
+  EXAM_SIZES.forEach(sz=>{
+    const b=document.createElement('button');b.type='button';b.textContent=ar(sz);
+    const on=sz===cur;
+    b.style.cssText='padding:6px 11px;border-radius:999px;font-size:12px;cursor:pointer;font-family:inherit;border:1px solid '+(on?'transparent':'rgba(232,200,122,.2)')+';'+(on?'background:linear-gradient(135deg,#f7e7a8,#c9a227);color:#231a05;':'background:rgba(255,255,255,.03);color:#f5f1e6;');
+    b.onclick=()=>{LS.set('imt_examn',sz);openLesson(key);};
+    bar.appendChild(b);
+  });
+}
 function openLesson(key){
   const l=LESSONS.find(x=>x.key===key);if(!l)return;
   CUR_LESSON=l;LS.set(llKey(),key);
@@ -1084,15 +1106,16 @@ function openLesson(key){
   $('#lsUnit').textContent=l.unit;
   $('#lsTitle').textContent=l.title;
   const n=l.pool.length;
-  $('#lsInfo').textContent=`بنك الدرس ${ar(n)} سؤالًا اختيار من متعدد، أسئلتها مكتوبة على مفردات المنهج وقواعده ونصوصه. كل امتحان يأخذ ٢٥ سؤالًا من البنك بترتيب مختلف.`;
+  const per=Math.min(examSize(),n);
+  $('#lsInfo').textContent=`بنك الدرس ${ar(n)} سؤالًا اختيار من متعدد، أسئلتها مكتوبة على مفردات المنهج وقواعده ونصوصه. كل امتحان يأخذ ${cntPhrase(per,'سؤالًا واحدًا','سؤالين','أسئلة','سؤالًا')} من البنك بترتيب مختلف.`;
   const grid=$('#exams');grid.innerHTML='';
-  const per=Math.min(25,n);
+  examSizeBar(key);
   for(let i=1;i<=10;i++){
     const k='lesson:'+key+':'+i;
     const b=bestOf(k);
     const t=document.createElement('div');
     t.className='extile';
-    t.innerHTML=`${b!==null?`<div class="sc">${ar(b)}٪</div>`:''}<div class="en">امتحان ${ar(i)}</div><div class="em">${ar(per)} سؤالًا${b!==null?' · أعد المحاولة':' · ابدأ'}</div>`;
+    t.innerHTML=`${b!==null?`<div class="sc">${ar(b)}٪</div>`:''}<div class="en">امتحان ${ar(i)}</div><div class="em">${cntPhrase(per,'سؤال واحد','سؤالين','أسئلة','سؤالًا')}${b!==null?' · أعد المحاولة':' · ابدأ'}</div>`;
     t.onclick=()=>startExam(k,l);
     grid.appendChild(t);
   }
@@ -1140,7 +1163,7 @@ function examTitle(key,lesson){
 function startExam(key,lesson,review){
   lesson=lesson||LESSONS.find(l=>key.includes(l.key));
   let pool=poolFor(key,lesson);
-  let n=key==='final'?Math.min(80,pool.length):key==='quick'?Math.min(10,pool.length):Math.min(25,pool.length);
+  let n=key==='final'?Math.min(80,pool.length):key==='quick'?Math.min(10,pool.length):key.startsWith('practice:')?Math.min(25,pool.length):Math.min(examSize(),pool.length);
   if(review) n=pool.length;
   const qs=pool.slice(0,n);
   if(!qs.length)return;
