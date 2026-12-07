@@ -51,6 +51,43 @@ function mistUpdate(qs,ans){
   mistSave(m);
 }
 
+/* ================= the questions you keep getting wrong ================= */
+/* Only real notebook entries whose counter reached 2 or more: missed more than
+   once. Nothing here is invented, and the section stays hidden when there is none. */
+function hardMistList(host){
+  const m=mistAll();
+  const src=(typeof BANK_ALL!=='undefined')?BANK_ALL.filter(q=>q.subject===ACTIVE):BANK;
+  const hard=src.filter(q=>(m[q.id]||0)>=2).sort((a,b)=>(m[b.id]||0)-(m[a.id]||0)).slice(0,3);
+  if(!hard.length)return;
+  const card=host.querySelector('.card');if(!card)return;
+  const box=document.createElement('div');
+  box.id='hardMist';
+  box.style.cssText='padding:0 14px 10px;display:flex;flex-direction:column;gap:6px';
+  const head=document.createElement('div');
+  head.style.cssText='font-size:11.5px;color:#a3a196;margin:0 0 1px;unicode-bidi:plaintext';
+  head.textContent='أصعب أسئلتك — اللي غلطتها أكتر من مرة:';
+  box.appendChild(head);
+  hard.forEach(q=>{
+    const row=document.createElement('div');
+    row.style.cssText='font-size:12.5px;line-height:1.75;color:#e8e3d6';
+    const t=String(q.stem||'');
+    const ql=document.createElement('div');
+    ql.style.cssText='unicode-bidi:plaintext';
+    ql.textContent=t.slice(0,90)+(t.length>90?'…':'');
+    const cl=document.createElement('div');
+    cl.style.cssText='font-size:11.5px;color:#c9a227;unicode-bidi:plaintext';
+    cl.textContent='غلطتها '+cntPhrase(m[q.id],'مرة واحدة','مرتين','مرات','مرة');
+    row.appendChild(ql);row.appendChild(cl);
+    box.appendChild(row);
+  });
+  const b=document.createElement('button');
+  b.type='button';b.id='hardCards';
+  b.style.cssText='align-self:flex-start;margin-top:2px;padding:6px 11px;border-radius:999px;font-size:12px;cursor:pointer;font-family:inherit;border:1px solid rgba(232,200,122,.45);background:rgba(232,200,122,.10);color:#f7e7a8';
+  b.textContent='بطاقات أصعب الأسئلة';
+  b.onclick=(ev)=>{ev.stopPropagation();openCards(hard);};
+  box.appendChild(b);
+  card.appendChild(box);
+}
 /* ================= mistake flashcards ================= */
 /* A card drill over the real mistakes notebook: the question first, tap to see
    the right answer, then say whether you knew it. "فهمتها" takes one mistake off
@@ -97,8 +134,8 @@ function fcNext(knew){
   }
   FCI++;FCREV=false;fcRender();
 }
-function openCards(){
-  FCDECK=mistPool().slice().sort(()=>Math.random()-0.5).slice(0,30);
+function openCards(deck){
+  FCDECK=(deck&&deck.length?deck:mistPool()).slice().sort(()=>Math.random()-0.5).slice(0,30);
   FCI=0;FCREV=false;
   let ov=$('#fcOv');
   if(!ov){
@@ -688,6 +725,7 @@ function renderHome(){
       $('#mistGo').onclick=()=>startExam('mistakes');
       $('#mistCards').onclick=(ev)=>{ev.stopPropagation();openCards();};
       mistLessonList(mc);
+      hardMistList(mc);
       $('#mistClear').onclick=(ev)=>{
         ev.stopPropagation();
         if(!confirm('هل تريد مسح دفتر الأخطاء؟ الأسئلة اللي غلطت فيها هتتشال كلها، والنتايج هتفضل زي ما هي.'))return;
