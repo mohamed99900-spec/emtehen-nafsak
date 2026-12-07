@@ -1343,6 +1343,24 @@ function examSizeBar(key){
     bar.appendChild(b);
   });
 }
+const BRIEFCHIP='padding:4px 9px;border-radius:999px;font-size:11.5px;background:rgba(255,255,255,.04);border:1px solid rgba(232,200,122,.14);color:#cfc9b8;unicode-bidi:plaintext';
+function lsBrief(l){
+  const info=$('#lsInfo');if(!info||!info.parentNode)return;
+  let host=$('#lsBrief');
+  if(!host){host=document.createElement('div');host.id='lsBrief';}
+  if(host.parentNode!==info.parentNode||host.previousElementSibling!==info)info.parentNode.insertBefore(host,info.nextSibling);
+  const n=l.pool.length,m=mistAll();
+  const wrong=l.pool.filter(q=>m[q.id]>0).length;
+  const st=lessonStats(l.key);
+  const rows=['<span style="'+BRIEFCHIP+'">'+ar(n)+' سؤال في بنك الدرس</span>'];
+  if(wrong)rows.push('<span style="'+BRIEFCHIP+'">غلطت في '+ar(wrong)+'</span>');
+  if(st.avg!==null)rows.push('<span style="'+BRIEFCHIP+'">متوسطك '+ar(st.avg)+'٪</span>');
+  let last=null;const pre='lesson:'+l.key+':';
+  S.attempts.forEach(a=>{if(a&&a.date&&String(a.key||'').indexOf(pre)===0&&(!last||a.date>last))last=a.date;});
+  if(last)rows.push('<span style="'+BRIEFCHIP+'">آخر امتحان '+ARDATE(last).split(' ').slice(0,2).join(' ')+'</span>');
+  host.style.cssText='display:flex;gap:6px;flex-wrap:wrap;direction:rtl;justify-content:flex-start;margin:10px 0 0';
+  host.innerHTML=rows.join('');
+}
 function openLesson(key){
   const l=LESSONS.find(x=>x.key===key);if(!l)return;
   CUR_LESSON=l;LS.set(llKey(),key);
@@ -1354,6 +1372,7 @@ function openLesson(key){
   const per=Math.min(examSize(),n);
   $('#lsInfo').textContent=`بنك الدرس ${ar(n)} سؤالًا اختيار من متعدد، أسئلتها مبنية على وحدات الكتاب الأربع: تكنولوجيا المعلومات والمجتمع، الأمن السيبراني، تطبيقات الويب، تصميم الويب والوسائط. كل امتحان يأخذ ${cntPhrase(per,'سؤالًا واحدًا','سؤالين','أسئلة','سؤالًا')} من البنك بترتيب مختلف.`;
   const grid=$('#exams');grid.innerHTML='';
+  lsBrief(l);
   examSizeBar(key);
   for(let i=1;i<=10;i++){
     const k='lesson:'+key+':'+i;
