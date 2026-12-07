@@ -869,6 +869,40 @@ function renderLastExam(){
     '<div class="badge done">'+ar(p)+'٪</div></div></div>';
   const el=$('#lastExamGo');if(el)el.onclick=openLastExam;
 }
+/* ================= mistakes by lesson ================= */
+/* Where the wrong answers come from: the lessons with the most mistakes first,
+   each one a tap away from an exam built only from that lesson's mistakes. */
+function mistByLesson(){
+  const out=new Map();
+  mistPool().forEach(q=>{out.set(q.lesson,(out.get(q.lesson)||0)+1);});
+  return [...out.entries()].sort((a,b)=>b[1]-a[1]);
+}
+function mistLessonList(host){
+  const groups=mistByLesson();
+  if(groups.length<2)return;
+  const card=host.querySelector('.card');if(!card)return;
+  const box=document.createElement('div');
+  box.id='mistByLesson';
+  box.style.cssText='padding:0 14px 10px;display:flex;flex-direction:column;gap:6px';
+  const head=document.createElement('div');
+  head.style.cssText='font-size:11.5px;color:#a3a196;margin:0 0 1px;unicode-bidi:plaintext';
+  head.textContent='غلطاتك متجمّعة في '+cntPhrase(groups.length,'درس واحد','درسين','دروس','درس')+':';
+  box.appendChild(head);
+  groups.slice(0,3).forEach(g=>{
+    const title=g[0],n=g[1];
+    const l=LESSONS.find(x=>x.title===title);
+    const row=document.createElement('button');
+    row.type='button';
+    row.style.cssText='display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;padding:9px 11px;border-radius:12px;font-family:inherit;font-size:12.5px;cursor:pointer;border:1px solid rgba(232,200,122,.18);background:rgba(255,255,255,.03);color:#f5f1e6;text-align:right';
+    row.innerHTML='<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+title+'</span>'+
+      '<span style="flex:none;color:#e8c87a;font-weight:700;unicode-bidi:plaintext">'+cntPhrase(n,'سؤال واحد','سؤالين','أسئلة','سؤالًا')+'</span>';
+    row.onclick=(ev)=>{if(ev)ev.stopPropagation();startExam('mistakes:'+(l?l.key:''),l);};
+    box.appendChild(row);
+  });
+  const clr=card.querySelector('#mistClear');
+  const holder=clr?clr.parentNode:null;
+  if(holder&&holder.parentNode===card)card.insertBefore(box,holder);else card.appendChild(box);
+}
 function renderHome(){
   $('#whoName').textContent=S.name||'طالب';
   $('#av').textContent=(S.name||'ط').trim().charAt(0);
@@ -967,6 +1001,7 @@ function renderHome(){
         <div class="badge">${mb!==null?ar(mb)+'٪':'ذاكرها'}</div></div>`+
         `<div style="padding:0 14px 12px"><button type="button" id="mistClear" style="padding:6px 11px;border-radius:999px;font-size:12px;cursor:pointer;font-family:inherit;border:1px solid rgba(255,120,120,.35);background:rgba(255,90,90,.06);color:#ff9a9a">امسح دفتر الأخطاء</button></div></div>`;
       $('#mistGo').onclick=()=>startExam('mistakes');
+      mistLessonList(mc);
       $('#mistClear').onclick=(ev)=>{
         ev.stopPropagation();
         if(!confirm('هل تريد مسح دفتر الأخطاء؟ الأسئلة اللي غلطت فيها هتتشال كلها، والنتايج هتفضل زي ما هي.'))return;
@@ -1086,6 +1121,8 @@ function poolFor(key,lesson){
   }
   if(key.startsWith('review:')) return lesson.pool.slice();
   if(key==='mistakes') return seeded(mistPool(),11);
+  if(key.startsWith('mistakes:')){const lk=key.slice(9);const l=LESSONS.find(x=>x.key===lk);
+    return seeded(mistPool().filter(q=>!l||q.lesson===l.title),11);}
   if(key.startsWith('practice:')) return seeded(lesson?lesson.pool:[],Math.floor(Math.random()*99991));
   if(key==='quick') return seeded(ALL,Math.floor(Math.random()*99991));
   return seeded(ALL,3);
@@ -1095,6 +1132,7 @@ function examTitle(key,lesson){
   if(key.startsWith('unit:')) return 'امتحان '+key.slice(5);
   if(key.startsWith('review:')) return 'مراجعة '+lesson.title;
   if(key==='mistakes') return 'امتحان الأخطاء';
+  if(key.startsWith('mistakes:')){const l=LESSONS.find(x=>x.key===key.slice(9));return 'امتحان أخطاء '+(l?l.title:'');}
   if(key.startsWith('practice:')) return 'تدريب — '+(lesson?lesson.title:'');
   if(key==='quick') return 'تحدي سريع';
   return 'الامتحان الشامل';
