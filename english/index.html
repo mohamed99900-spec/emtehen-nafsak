@@ -721,6 +721,7 @@ function bkExport(){
   const a=document.createElement('a');
   a.href=url;a.download='emtehen-backup-'+new Date().toISOString().slice(0,10)+'.json';
   document.body.appendChild(a);a.click();
+  try{LS.set('imt_bklast',Date.now());}catch(e){}
   setTimeout(function(){URL.revokeObjectURL(url);a.remove();},2000);
 }
 function bkApply(o){
@@ -746,6 +747,19 @@ function renderBackup(){
   const bc=$('#backupCard');if(!bc)return;
   const n=Object.keys(bkDump().data).length;
   bc.innerHTML='<div class="card pad"><h3 style="margin:0 0 6px">النسخة الاحتياطية</h3><p style="margin:0 0 12px;color:#a3a196;font-size:13px;line-height:1.8">'+(n?ar(n)+' عنصر محفوظ على الجهاز':'مفيش بيانات محفوظة لسه')+' · صدّر بياناتك قبل ما تشيل التطبيق أو تغيّر الموبايل، واستوردها بعد التثبيت.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" id="bkOut">صدّر بياناتي</button><button class="btn sm ghost" id="bkIn">استورد من ملف</button><button class="btn sm ghost" id="bkPasteBtn">الصق كود النسخة</button></div><div id="bkPaste" style="display:none;margin-top:10px"><textarea id="bkText" dir="ltr" placeholder="الصق كود النسخة هنا" style="width:100%;min-height:86px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--cream);padding:10px;font-size:12px"></textarea><button class="btn sm" id="bkApplyBtn" style="margin-top:8px">استورد الكود</button></div><input type="file" id="bkFile" accept=".json,application/json" style="display:none"></div>';
+  /* nudge a backup when there is real work to lose and it has been a while */
+  (function(){
+    const n=(S.attempts||[]).length;
+    if(n<5)return;
+    const last=+LS.get('imt_bklast',0)||0;
+    if(last&&(Date.now()-last)<14*86400000)return;
+    const card=bc.querySelector('.card');if(!card)return;
+    const p=document.createElement('p');
+    p.id='bkRemind';
+    p.style.cssText='margin:10px 0 0;font-size:12.5px;line-height:1.8;color:#e8c87a;unicode-bidi:plaintext';
+    p.textContent=last?('آخر نسخة احتياطية كانت من '+cntPhrase(Math.floor((Date.now()-last)/86400000),'يوم واحد','يومين','أيام','يوم')+' — خد نسخة دلوقتي.'):'ماخدتش نسخة احتياطية قبل كده — خد نسخة دلوقتي.';
+    card.appendChild(p);
+  })();
   $('#bkOut').onclick=bkExport;
   $('#bkIn').onclick=function(){$('#bkFile').click();};
   $('#bkPasteBtn').onclick=function(){const p=$('#bkPaste');p.style.display=(p.style.display==='none'||!p.style.display)?'':'none';};
