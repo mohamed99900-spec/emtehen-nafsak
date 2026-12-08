@@ -602,6 +602,13 @@ function oldMistPool(){
   const m=mistAll(),ts=mistTsAll(),cut=Date.now()-14*86400000;
   return BANK.filter(q=>m[q.id]>0&&ts[q.id]>0&&ts[q.id]<cut);
 }
+/* questions that went into the notebook today, from real entry timestamps only */
+function todayMistPool(){
+  const m=mistAll(),ts=mistTsAll(),d=new Date();
+  d.setHours(0,0,0,0);
+  const start=d.getTime();
+  return (typeof BANK_ALL!=='undefined'?BANK_ALL.filter(q=>q.subject===ACTIVE):BANK).filter(q=>m[q.id]>0&&ts[q.id]>=start);
+}
 function mistUpdate(qs,ans){
   const m=mistAll();
   qs.forEach((q,i)=>{
@@ -1575,6 +1582,15 @@ function renderHome(){
     ob2.onclick=(ev)=>{ev.stopPropagation();openCards(oldMistPool());};
     if(bar)bar.appendChild(ob2);
   }
+      const todayN=todayMistPool().length;
+      if(todayN){
+        const tbtn=document.createElement('button');
+        tbtn.type='button';tbtn.id='mistToday';
+        tbtn.style.cssText='padding:6px 11px;border-radius:999px;font-size:12px;cursor:pointer;font-family:inherit;border:1px solid rgba(232,200,122,.45);background:rgba(232,200,122,.10);color:#f7e7a8;unicode-bidi:plaintext';
+        tbtn.textContent='امتحان غلطات النهاردة ('+ar(todayN)+')';
+        tbtn.onclick=(ev)=>{ev.stopPropagation();startExam('todaymist');};
+        if(barM)barM.appendChild(tbtn);
+      }
   const ob3=document.createElement('button');
   ob3.type='button';ob3.id='mistCsv';
   ob3.style.cssText='padding:6px 11px;border-radius:999px;font-size:12px;cursor:pointer;font-family:inherit;border:1px solid rgba(232,200,122,.45);background:rgba(232,200,122,.10);color:#f7e7a8;unicode-bidi:plaintext';
@@ -1840,6 +1856,7 @@ function poolFor(key,lesson){
     const titles=u?u.lessons.map(l=>l.title):[];
     return seeded(mistPool().filter(q=>titles.indexOf(q.lesson)>=0),23);}
   if(key==='oldmist') return seeded(oldMistPool(),29);
+  if(key==='todaymist') return seeded(todayMistPool(),31);
   if(key==='mistakes') return seeded(mistPool(),11);
   if(key.startsWith('mistakes:')){const lk=key.slice(9);const l=LESSONS.find(x=>x.key===lk);
     return seeded(mistPool().filter(q=>!l||q.lesson===l.title),11);}
@@ -1856,6 +1873,7 @@ function examTitle(key,lesson){
   if(key.startsWith('ureview:')) return 'مراجعة وحدة '+key.slice(8);
   if(key.startsWith('uerr:')) return 'امتحان أخطاء '+key.slice(5);
   if(key==='oldmist') return 'امتحان الأخطاء القديمة';
+  if(key==='todaymist') return 'امتحان غلطات النهاردة';
   if(key==='mistakes') return 'امتحان الأخطاء';
   if(key.startsWith('mistakes:')){const l=LESSONS.find(x=>x.key===key.slice(9));return 'امتحان أخطاء '+(l?l.title:'');}
   if(key.startsWith('practice:')) return 'تدريب — '+(lesson?lesson.title:'');
@@ -1867,7 +1885,7 @@ function examTitle(key,lesson){
 function startExam(key,lesson,review){
   lesson=lesson||LESSONS.find(l=>key.includes(l.key));
   let pool=poolFor(key,lesson);
-  let n=key==='final'?Math.min(80,pool.length):key==='quick'?Math.min(10,pool.length):key==='oldmist'?Math.min(20,pool.length):key==='hardmist'?Math.min(10,pool.length):key==='prefinal'?Math.min(20,pool.length):key.startsWith('uerr:')?Math.min(20,pool.length):key.startsWith('practice:')?Math.min(25,pool.length):Math.min(examSize(),pool.length);
+  let n=key==='final'?Math.min(80,pool.length):key==='quick'?Math.min(10,pool.length):key==='oldmist'?Math.min(20,pool.length):key==='todaymist'?Math.min(20,pool.length):key==='hardmist'?Math.min(10,pool.length):key==='prefinal'?Math.min(20,pool.length):key.startsWith('uerr:')?Math.min(20,pool.length):key.startsWith('practice:')?Math.min(25,pool.length):Math.min(examSize(),pool.length);
   if(review) n=key==='prefinal'?Math.min(20,pool.length):pool.length;
   const qs=pool.slice(0,n);
   if(!qs.length)return;
