@@ -275,6 +275,9 @@ input[type=text]:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 
 .subcard b{font-size:15px;font-weight:700}
 .subcard span{font-size:11.5px;color:#a3a196;line-height:1.6}
 .subcard i{font-style:normal;font-size:12px;color:#e8c87a;font-weight:700}
+.subcard .sprog{height:5px;border-radius:99px;background:rgba(255,255,255,.09);overflow:hidden;margin:2px 0 0;direction:rtl}
+.subcard .sprog .fill{height:100%;background:linear-gradient(90deg,#f7e7a8,#c9a227);border-radius:99px}
+.subcard .spnote{font-size:11.5px;color:#a3a196;unicode-bidi:plaintext}
 /* search */
 .searchcard{padding:12px 14px}
 #qSearch{width:100%;background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:12px;padding:11px 13px;color:inherit;font-family:inherit;font-size:14px}
@@ -2443,9 +2446,17 @@ function renderSubjects(){
     const n=BANK_ALL.filter(q=>q.subject===meta.key).length;
     const done=LS.get('imt_att_'+meta.key,[]);
     const best=done.length?Math.max(...done.map(pctOf)):null;
+    /* how many of this subject's lessons have at least one real attempt */
+    const seen={};
+    done.forEach(a=>{const k=String((a&&a.key)||'');if(k.indexOf('lesson:')!==0)return;const p=k.slice(7).split(':');if(p.length>1)seen[p[0]]=1;});
+    const doneN=Object.keys(seen).length,tot=meta.lessons||0;
+    const lw=(tot>=3&&tot<=10)?'دروس':'درسًا';
+    const pc=tot?Math.min(100,Math.round(doneN/tot*100)):0;
     const d=document.createElement('div');
     d.className='subcard';
-    d.innerHTML='<b>'+meta.label+'</b><span>'+ar(meta.lessons)+' درسًا · '+ar(n)+' سؤالًا</span>'+
+    d.innerHTML='<b>'+meta.label+'</b><span>'+ar(meta.lessons)+' '+lw+' · '+ar(n)+' سؤالًا</span>'+
+      (doneN>0?'<div class="sprog"><div class="fill" style="width:'+pc+'%"></div></div>'+
+        '<span class="spnote">خلصت '+ar(doneN)+' من '+ar(tot)+' '+lw+'</span>':'')+
       '<i>'+(best!==null?ar(best)+'٪ أفضل نتيجة':'ابدأ')+'</i>';
     d.onclick=()=>pickSubject(meta.key);
     g.appendChild(d);

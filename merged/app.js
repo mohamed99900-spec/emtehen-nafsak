@@ -1930,9 +1930,17 @@ function renderSubjects(){
     const n=BANK_ALL.filter(q=>q.subject===meta.key).length;
     const done=LS.get('imt_att_'+meta.key,[]);
     const best=done.length?Math.max(...done.map(pctOf)):null;
+    /* how many of this subject's lessons have at least one real attempt */
+    const seen={};
+    done.forEach(a=>{const k=String((a&&a.key)||'');if(k.indexOf('lesson:')!==0)return;const p=k.slice(7).split(':');if(p.length>1)seen[p[0]]=1;});
+    const doneN=Object.keys(seen).length,tot=meta.lessons||0;
+    const lw=(tot>=3&&tot<=10)?'دروس':'درسًا';
+    const pc=tot?Math.min(100,Math.round(doneN/tot*100)):0;
     const d=document.createElement('div');
     d.className='subcard';
-    d.innerHTML='<b>'+meta.label+'</b><span>'+ar(meta.lessons)+' درسًا · '+ar(n)+' سؤالًا</span>'+
+    d.innerHTML='<b>'+meta.label+'</b><span>'+ar(meta.lessons)+' '+lw+' · '+ar(n)+' سؤالًا</span>'+
+      (doneN>0?'<div class="sprog"><div class="fill" style="width:'+pc+'%"></div></div>'+
+        '<span class="spnote">خلصت '+ar(doneN)+' من '+ar(tot)+' '+lw+'</span>':'')+
       '<i>'+(best!==null?ar(best)+'٪ أفضل نتيجة':'ابدأ')+'</i>';
     d.onclick=()=>pickSubject(meta.key);
     g.appendChild(d);
