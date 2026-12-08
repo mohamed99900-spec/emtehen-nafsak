@@ -395,16 +395,69 @@ function streakText(n){
   return 'سلسلة: '+ar(n)+' أيام ورا بعض';
 }
 /* this week against the week before it: only when both weeks have real attempts */
-function weekCompare(){
+function weekCompareData(){
   const now=Date.now(),W=7*24*3600*1000;
   const cur=(S.attempts||[]).filter(a=>a&&a.date&&a.date>=now-W&&a.total>0);
   const prev=(S.attempts||[]).filter(a=>a&&a.date&&a.date>=now-2*W&&a.date<now-W&&a.total>0);
-  if(!cur.length||!prev.length)return '';
+  if(!cur.length||!prev.length)return null;
   const avg=rows=>Math.round(rows.reduce((s,a)=>s+pctOf(a),0)/rows.length);
-  const c=avg(cur),p=avg(prev),d=c-p;
-  const word=d>=3?'أحسن من اللي فات بـ '+ar(d)+'٪':(d<=-3?'أقل من اللي فات بـ '+ar(-d)+'٪':'زي اللي فات بالظبط');
-  const col=d>0?'#7ee0a8':(d<0?'#ff9a9a':'#e8c87a');
-  return '<p style="margin:9px 0 0;padding-top:9px;border-top:1px solid rgba(232,200,122,.14);font-size:12px;color:#a3a196;unicode-bidi:plaintext">الأسبوع ده <b style="color:'+col+'">'+word+'</b> · '+cntPhrase(cur.length,'امتحان واحد','امتحانين','امتحانات','امتحان')+' مقابل '+cntPhrase(prev.length,'امتحان واحد','امتحانين','امتحانات','امتحان')+'</p>';
+  const c=avg(cur),p=avg(prev);
+  return {cur:cur,prev:prev,c:c,p:p,d:c-p};
+}
+function weekCompareWords(d){
+  return d>=3?'أحسن من اللي فات بـ '+ar(d)+'٪':(d<=-3?'أقل من اللي فات بـ '+ar(-d)+'٪':'زي اللي فات بالظبط');
+}
+function weekCompareCounts(dat){
+  const one='امتحان واحد',two='امتحانين',few='امتحانات',many='امتحان';
+  return cntPhrase(dat.cur.length,one,two,few,many)+' مقابل '+cntPhrase(dat.prev.length,one,two,few,many);
+}
+function weekCompare(){
+  const dat=weekCompareData();if(!dat)return '';
+  const col=dat.d>0?'#7ee0a8':(dat.d<0?'#ff9a9a':'#e8c87a');
+  return '<p style="margin:9px 0 0;padding-top:9px;border-top:1px solid rgba(232,200,122,.14);font-size:12px;color:#a3a196;unicode-bidi:plaintext">الأسبوع ده <b style="color:'+col+'">'+weekCompareWords(dat.d)+'</b> · '+weekCompareCounts(dat)+'</p>';
+}
+/* the same summary as plain text, for the share sheet or the clipboard */
+function weekSummaryText(){
+  const now=Date.now(),W=7*24*3600*1000;
+  const cur=(S.attempts||[]).filter(a=>a&&a.date&&a.date>=now-W&&a.total>0);
+  if(!cur.length)return '';
+  const w=weekStats();
+  const lines=['امتحن نفسك — '+shareWho(),'ملخص آخر ٧ أيام'];
+  lines.push('امتحانات: '+ar(w.n)+' · متوسط '+ar(w.avg)+'٪');
+  lines.push('ذاكرت '+ar(w.days)+' من ٧ أيام');
+  const st=streakDays();
+  if(st>0)lines.push(streakText(st));
+  const dat=weekCompareData();
+  if(dat)lines.push('الأسبوع ده '+weekCompareWords(dat.d)+' · '+weekCompareCounts(dat));
+  if(/^https?:/.test(location.protocol))lines.push(location.origin);
+  return lines.join('\n');
+}
+function weekShare(){
+  const now=Date.now(),W=7*24*3600*1000;
+  if(!(S.attempts||[]).some(a=>a&&a.date&&a.date>=now-W&&a.total>0))return '';
+  return '<button type="button" id="weekShareBtn" style="display:block;width:100%;box-sizing:border-box;margin:10px 0 0;padding:9px 12px;border-radius:12px;font-family:inherit;font-size:12.5px;cursor:pointer;text-align:center;border:1px solid rgba(232,200,122,.28);background:rgba(232,200,122,.08);color:#f5f1e6;unicode-bidi:plaintext">شارك ملخص الأسبوع</button>';
+}
+function wireWeekShare(){
+  const b=$('#weekShareBtn');if(!b)return;
+  b.onclick=()=>{
+    const txt=weekSummaryText();if(!txt)return;
+    const flash=m=>{if(!b._t0)b._t0=b.textContent;b.textContent=m;clearTimeout(b._t);b._t=setTimeout(()=>{b.textContent=b._t0;},2400);};
+    const manual=()=>{
+      try{
+        const ta=document.createElement('textarea');ta.value=txt;ta.style.cssText='position:fixed;left:-9999px;top:0';
+        document.body.appendChild(ta);ta.focus();ta.select();document.execCommand('copy');document.body.removeChild(ta);
+        flash('اتنسخ ✓');
+      }catch(e){flash('النسخ مش متاح هنا');}
+    };
+    const copy=()=>{
+      try{
+        if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(()=>flash('اتنسخ ✓'),manual);return;}
+      }catch(e){}
+      manual();
+    };
+    try{if(navigator.share){navigator.share({text:txt}).catch(()=>copy());return;}}catch(e){}
+    copy();
+  };
 }
 function weekStats(){
   const from=Date.now()-7*24*3600*1000;
@@ -640,16 +693,16 @@ function renderWeek(){
   if(!wc){wc=document.createElement('div');wc.id='weekCard';pc.parentNode.insertBefore(wc,pc);}
   const w=weekStats();
   if(!w.n){
-    wc.innerHTML='<div class="card pad"><h3 style="margin:0 0 6px">آخر ٧ أيام</h3><p style="margin:0;color:#a3a196;font-size:13px;line-height:1.8">لسه مفيش امتحانات في آخر أسبوع — ابدأ بدرس واحد النهاردة.</p>'+dayGoal()+dayStudy()+weekGoal()+subGoalLine()+monthLine()+bestTime()+weekCompare()+'<div id="weakUnit" style="margin-top:10px"></div></div>';
-    renderWeakUnit();
+    wc.innerHTML='<div class="card pad"><h3 style="margin:0 0 6px">آخر ٧ أيام</h3><p style="margin:0;color:#a3a196;font-size:13px;line-height:1.8">لسه مفيش امتحانات في آخر أسبوع — ابدأ بدرس واحد النهاردة.</p>'+dayGoal()+dayStudy()+weekGoal()+subGoalLine()+monthLine()+bestTime()+weekCompare()+weekShare()+'<div id="weakUnit" style="margin-top:10px"></div></div>';
+    wireWeekShare();renderWeakUnit();
     return;
   }
   wc.innerHTML='<div class="card pad"><h3 style="margin:0 0 8px">آخر ٧ أيام</h3><div class="stats">'+
     '<div class="stat"><div class="v">'+ar(w.n)+'</div><div class="k">امتحان</div></div>'+
     '<div class="stat"><div class="v">'+ar(w.avg)+'٪</div><div class="k">متوسط النتيجة</div></div>'+
     '<div class="stat"><div class="v">'+ar(w.days)+' من ٧</div><div class="k">أيام مذاكرة</div></div></div>'+
-    '<p style="margin:10px 0 0;font-size:12.5px;color:#e8c87a">'+streakText(streakDays())+'</p>'+dayGoal()+dayStudy()+weekGoal()+subGoalLine()+monthLine()+bestTime()+weekCompare()+'<div id="weakUnit" style="margin-top:10px"></div></div>';
-  renderWeakUnit();
+    '<p style="margin:10px 0 0;font-size:12.5px;color:#e8c87a">'+streakText(streakDays())+'</p>'+dayGoal()+dayStudy()+weekGoal()+subGoalLine()+monthLine()+bestTime()+weekCompare()+weekShare()+'<div id="weakUnit" style="margin-top:10px"></div></div>';
+  wireWeekShare();renderWeakUnit();
 }
 
 /* ================= lesson order ================= */
