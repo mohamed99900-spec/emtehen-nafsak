@@ -1373,14 +1373,19 @@ function renderHome(){
   $('#stExams').textContent=ar(done);
   $('#stBest').textContent=best===null?'—':ar(best)+'٪';
   $('#stCerts').textContent=ar(S.attempts.filter(x=>pctOf(x)>=70).length);
-  const totalSlots=LESSONS.length*10+UNITS.length+1;
-  const taken=new Set(S.attempts.map(x=>x.key)).size;
-  const pct=Math.min(100,Math.round(taken/totalSlots*100));
+  /* the ring counts lessons you actually finished, not how many exam sizes you tried */
+  const seenLessons={};
+  S.attempts.forEach(a=>{const k=String((a&&a.key)||'');if(k.indexOf('lesson:')!==0)return;const p=k.slice(7).split(':');if(p.length>1)seenLessons[p[0]]=1;});
+  const lessonsDone=Object.keys(seenLessons).length,totL=LESSONS.length||0;
+  const pct=totL?Math.min(100,Math.round(lessonsDone/totL*100)):0;
   $('#homePct').textContent=ar(pct)+'٪';
   const c=2*Math.PI*50;
   $('#homeRing').setAttribute('stroke-dasharray',c);
   $('#homeRing').setAttribute('stroke-dashoffset',c*(1-pct/100));
-  $('#homeSub').textContent=done?`أكملت ${ar(done)} امتحانًا، وأفضل نتيجة ${ar(best)}٪`:'لم تبدأ أي امتحان بعد';
+  const lw=(totL>=3&&totL<=10)?'دروس':'درسًا';
+  $('#homeSub').textContent=!done?'لم تبدأ أي امتحان بعد':
+    (lessonsDone?`خلصت ${ar(lessonsDone)} من ${ar(totL)} ${lw}، وأفضل نتيجة ${ar(best)}٪`:
+     `لسه مابدأتش دروس، وأفضل نتيجة ${ar(best)}٪`);
   $('#bankHint').textContent=`بنك الأسئلة: ${ar(BANK.length)} سؤالًا`;
   const wrap=$('#units');wrap.innerHTML='';
   // filter chips: all / needs review / not started / done
