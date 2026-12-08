@@ -1614,6 +1614,32 @@ function renderHome(){
       };
       if(barM)barM.appendChild(pbtn);
 
+      const sbtn=document.createElement('button');
+      sbtn.type='button';sbtn.id='mistShare';
+      sbtn.style.cssText='padding:6px 11px;border-radius:999px;font-size:12px;cursor:pointer;font-family:inherit;border:1px solid rgba(232,200,122,.45);background:rgba(232,200,122,.10);color:#f7e7a8;unicode-bidi:plaintext';
+      sbtn.textContent='شارك دفتر الأخطاء';
+      sbtn.onclick=(ev)=>{
+        ev.stopPropagation();
+        const txt=mistShareText();if(!txt)return;
+        const flash=m=>{if(!sbtn._t0)sbtn._t0=sbtn.textContent;sbtn.textContent=m;clearTimeout(sbtn._t);sbtn._t=setTimeout(()=>{sbtn.textContent=sbtn._t0;},2400);};
+        const manual=()=>{
+          try{
+            const ta=document.createElement('textarea');ta.value=txt;ta.style.cssText='position:fixed;left:-9999px;top:0';
+            document.body.appendChild(ta);ta.focus();ta.select();document.execCommand('copy');document.body.removeChild(ta);
+            flash('اتنسخ ✓');
+          }catch(e){flash('النسخ مش متاح هنا');}
+        };
+        const copy=()=>{
+          try{
+            if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(()=>flash('اتنسخ ✓'),manual);return;}
+          }catch(e){}
+          manual();
+        };
+        try{if(navigator.share){navigator.share({text:txt}).catch(()=>copy());return;}}catch(e){}
+        copy();
+      };
+      if(barM)barM.appendChild(sbtn);
+
       $('#mistClear').onclick=(ev)=>{
         ev.stopPropagation();
         if(!confirm('هل تريد مسح دفتر الأخطاء؟ الأسئلة اللي غلطت فيها هتتشال كلها، والنتايج هتفضل زي ما هي.'))return;
@@ -2527,6 +2553,22 @@ function printResults(){
   return true;
 }
 /* the notebook on paper, for a teacher or a parent: lesson, question, right answer, misses */
+/* the notebook as numbered text you can send to a teacher on WhatsApp */
+function mistShareText(){
+  const pool=mistPool();
+  if(!pool.length)return '';
+  const m=mistAll();
+  const out=['دفتر أخطائي · '+subLabelNow()+' · '+cntPhrase(pool.length,'سؤال واحد','سؤالين','أسئلة','سؤالًا'),
+    (S.name||'الطالب').trim()+' — '+ARDATE(Date.now()),''];
+  pool.forEach((q,i)=>{
+    const n=m[q.id]||1;
+    out.push(ar(i+1)+') '+lrmIf(q.lesson));
+    out.push(lrmIf(q.stem||''));
+    out.push('الإجابة الصحيحة: '+lrmIf((q.options||[])[q.answer]||'')+' — '+cntPhrase(n,'غلطة واحدة','غلطتين','غلطات','غلطة'));
+    out.push('');
+  });
+  return out.join('\n').trim();
+}
 function printMistakes(){
   const pool=mistPool();
   if(!pool.length)return false;
