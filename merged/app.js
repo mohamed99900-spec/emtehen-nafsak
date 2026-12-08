@@ -83,12 +83,29 @@ function save(){LS.set('imt_name',S.name);if(ACTIVE)LS.set('imt_att_'+ACTIVE,S.a
 function mistAll(){return ACTIVE?LS.get('imt_mist_'+ACTIVE,{}):{};}
 function mistSave(m){if(ACTIVE)LS.set('imt_mist_'+ACTIVE,m);}
 function mistPool(){const m=mistAll();return BANK_ALL.filter(q=>q.subject===ACTIVE&&m[q.id]>0);}
+/* when each mistake entered the notebook: the only way «older than» can be honest */
+function mistTsAll(){return ACTIVE?LS.get('imt_mists_'+ACTIVE,{}):{};}
+function mistTsSave(t){if(ACTIVE)LS.set('imt_mists_'+ACTIVE,t);}
+function mistTsMark(id){if(!id)return;const t=mistTsAll();if(!(t[id]>0)){t[id]=Date.now();mistTsSave(t);}}
+function mistTsDrop(id){const t=mistTsAll();if(t[id]){delete t[id];mistTsSave(t);}}
+function mistOldestDays(){
+  const m=mistAll(),t=mistTsAll();
+  const ids=Object.keys(m).filter(id=>m[id]>0&&t[id]>0);
+  if(!ids.length)return null;
+  const days=Math.floor((Date.now()-Math.min.apply(null,ids.map(id=>t[id])))/86400000);
+  return days>=1?days:null;
+}
+function mistAgeLine(){
+  const d=mistOldestDays();
+  if(d===null)return '';
+  return '<p style="margin:0 14px 10px;font-size:11.5px;color:#e8c87a;unicode-bidi:plaintext">أقدم غلطة لسه في الدفتر: من '+cntPhrase(d,'يوم واحد','يومين','أيام','يوم')+'</p>';
+}
 function mistUpdate(qs,ans){
   const m=mistAll();
   qs.forEach((q,i)=>{
     const ok=ans[i]===q.answer, cur=m[q.id]||0;
-    if(!ok)m[q.id]=Math.min(3,cur+1);
-    else if(cur>0){if(cur<=1)delete m[q.id];else m[q.id]=cur-1;}
+    if(!ok){m[q.id]=Math.min(3,cur+1);mistTsMark(q.id);}
+    else if(cur>0){if(cur<=1){delete m[q.id];mistTsDrop(q.id);}else m[q.id]=cur-1;}
   });
   mistSave(m);
 }
@@ -1063,7 +1080,7 @@ function renderHome(){
     else{
       mc.innerHTML=`<div class="card unit open"><div class="head" id="mistGo"><div class="dot"></div>
         <div class="t"><h3>أخطائي</h3><p>${ar(mn)} سؤالًا غلطت فيه${mb!==null?' · أفضل نتيجة '+ar(mb)+'٪':''}</p></div>
-        <div class="badge">${mb!==null?ar(mb)+'٪':'ذاكرها'}</div></div>`+
+        <div class="badge">${mb!==null?ar(mb)+'٪':'ذاكرها'}</div></div>`+mistAgeLine()+
         `<div style="padding:0 14px 12px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="mistCards" style="padding:6px 11px;border-radius:999px;font-size:12px;cursor:pointer;font-family:inherit;border:1px solid rgba(232,200,122,.45);background:rgba(232,200,122,.10);color:#f7e7a8">بطاقات الأخطاء</button><button type="button" id="mistClear" style="padding:6px 11px;border-radius:999px;font-size:12px;cursor:pointer;font-family:inherit;border:1px solid rgba(255,120,120,.35);background:rgba(255,90,90,.06);color:#ff9a9a">امسح دفتر الأخطاء</button></div></div>`;
       $('#mistGo').onclick=()=>startExam('mistakes');
       $('#mistCards').onclick=(ev)=>{ev.stopPropagation();openCards();};
@@ -1072,7 +1089,7 @@ function renderHome(){
       $('#mistClear').onclick=(ev)=>{
         ev.stopPropagation();
         if(!confirm('هل تريد مسح دفتر الأخطاء؟ الأسئلة اللي غلطت فيها هتتشال كلها، والنتايج هتفضل زي ما هي.'))return;
-        mistSave({});renderHome();
+        mistSave({});mistTsSave({});renderHome();
       };
     }
   }
@@ -1407,7 +1424,7 @@ const fbtn=$('#qFlag');
     mb.type='button';mb.id='qAddMist';
     mb.textContent=(mistAll()[q.id]>0)?'في أخطائي ✓':'ضيفه لأخطائي';
     mb.style.cssText='display:block;width:100%;margin:10px 0 0;padding:9px 12px;border-radius:12px;font-family:inherit;font-size:12.5px;cursor:pointer;text-align:center;border:1px solid rgba(232,200,122,.45);background:rgba(232,200,122,.10);color:#f7e7a8;unicode-bidi:plaintext';
-    mb.onclick=()=>{const m=mistAll();if(!(m[q.id]>0)){m[q.id]=1;mistSave(m);}renderQ();};
+    mb.onclick=()=>{const m=mistAll();if(!(m[q.id]>0)){m[q.id]=1;mistSave(m);mistTsMark(q.id);}renderQ();};
     opts.parentNode.insertBefore(mb,opts.nextSibling);
   }
 const dots=$('#qDots');dots.innerHTML='';
