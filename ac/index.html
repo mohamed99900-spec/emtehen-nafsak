@@ -586,6 +586,11 @@ function mistAgeLine(){
   if(d===null)return '';
   return '<p style="margin:0 14px 10px;font-size:11.5px;color:#e8c87a;unicode-bidi:plaintext">أقدم غلطة لسه في الدفتر: من '+cntPhrase(d,'يوم واحد','يومين','أيام','يوم')+'</p>';
 }
+/* questions still in the notebook that have been sitting there for more than two weeks */
+function oldMistPool(){
+  const m=mistAll(),ts=mistTsAll(),cut=Date.now()-14*86400000;
+  return BANK.filter(q=>m[q.id]>0&&ts[q.id]>0&&ts[q.id]<cut);
+}
 function mistUpdate(qs,ans){
   const m=mistAll();
   qs.forEach((q,i)=>{
@@ -1539,6 +1544,17 @@ function renderHome(){
       $('#mistCards').onclick=(ev)=>{ev.stopPropagation();openCards();};
       mistLessonList(mc);
       hardMistList(mc);
+  const oldN=oldMistPool().length;
+  if(oldN){
+    const ob=document.createElement('button');
+    ob.type='button';ob.id='mistOld';
+    ob.style.cssText='padding:6px 11px;border-radius:999px;font-size:12px;cursor:pointer;font-family:inherit;border:1px solid rgba(232,200,122,.45);background:rgba(232,200,122,.10);color:#f7e7a8;unicode-bidi:plaintext';
+    ob.textContent='امتحان الأخطاء القديمة ('+ar(oldN)+')';
+    ob.onclick=(ev)=>{ev.stopPropagation();startExam('oldmist');};
+    const bar=$('#mistCards')?$('#mistCards').parentNode:null;
+    if(bar)bar.appendChild(ob);
+  }
+
       $('#mistClear').onclick=(ev)=>{
         ev.stopPropagation();
         if(!confirm('هل تريد مسح دفتر الأخطاء؟ الأسئلة اللي غلطت فيها هتتشال كلها، والنتايج هتفضل زي ما هي.'))return;
@@ -1738,6 +1754,7 @@ function poolFor(key,lesson){
   if(key.startsWith('uerr:')){const t=key.slice(5);const u=UNITS.find(x=>x.title===t);
     const titles=u?u.lessons.map(l=>l.title):[];
     return seeded(mistPool().filter(q=>titles.indexOf(q.lesson)>=0),23);}
+  if(key==='oldmist') return seeded(oldMistPool(),29);
   if(key==='mistakes') return seeded(mistPool(),11);
   if(key.startsWith('mistakes:')){const lk=key.slice(9);const l=LESSONS.find(x=>x.key===lk);
     return seeded(mistPool().filter(q=>!l||q.lesson===l.title),11);}
@@ -1753,6 +1770,7 @@ function examTitle(key,lesson){
   if(key.startsWith('review:')) return 'مراجعة '+lesson.title;
   if(key.startsWith('ureview:')) return 'مراجعة وحدة '+key.slice(8);
   if(key.startsWith('uerr:')) return 'امتحان أخطاء '+key.slice(5);
+  if(key==='oldmist') return 'امتحان الأخطاء القديمة';
   if(key==='mistakes') return 'امتحان الأخطاء';
   if(key.startsWith('mistakes:')){const l=LESSONS.find(x=>x.key===key.slice(9));return 'امتحان أخطاء '+(l?l.title:'');}
   if(key.startsWith('practice:')) return 'تدريب — '+(lesson?lesson.title:'');
@@ -1764,7 +1782,7 @@ function examTitle(key,lesson){
 function startExam(key,lesson,review){
   lesson=lesson||LESSONS.find(l=>key.includes(l.key));
   let pool=poolFor(key,lesson);
-  let n=key==='final'?Math.min(80,pool.length):key==='quick'?Math.min(10,pool.length):key==='hardmist'?Math.min(10,pool.length):key==='prefinal'?Math.min(20,pool.length):key.startsWith('uerr:')?Math.min(20,pool.length):key.startsWith('practice:')?Math.min(25,pool.length):Math.min(examSize(),pool.length);
+  let n=key==='final'?Math.min(80,pool.length):key==='quick'?Math.min(10,pool.length):key==='oldmist'?Math.min(20,pool.length):key==='hardmist'?Math.min(10,pool.length):key==='prefinal'?Math.min(20,pool.length):key.startsWith('uerr:')?Math.min(20,pool.length):key.startsWith('practice:')?Math.min(25,pool.length):Math.min(examSize(),pool.length);
   if(review) n=key==='prefinal'?Math.min(20,pool.length):pool.length;
   const qs=pool.slice(0,n);
   if(!qs.length)return;
