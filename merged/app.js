@@ -1183,6 +1183,23 @@ function lsBrief(l){
   host.style.cssText='display:flex;gap:6px;flex-wrap:wrap;direction:rtl;justify-content:flex-start;margin:10px 0 0';
   host.innerHTML=rows.join('');
 }
+/* every notebook question of this lesson, as numbered text with its answer */
+function copyLessonMistakes(l,rows){
+  const letters=['أ','ب','ج','د'];
+  const lines=[];
+  const who=[subLabelNow(),String((l&&l.title)||'')].filter(Boolean).join(' · ');
+  if(who)lines.push(who);
+  lines.push('أخطاء الدرس: '+cntPhrase(rows.length,'سؤال واحد','سؤالين','أسئلة','سؤالًا'));
+  rows.forEach((q,i)=>{
+    lines.push('');
+    lines.push(ar(i+1)+') '+String((q&&q.stem)||'').trim());
+    const opts=(q&&q.options)||[];
+    opts.forEach((o,oi)=>lines.push('   '+letters[oi]+') '+String(o).trim()));
+    const ai=+((q&&q.answer)||0);
+    if(opts[ai]!==undefined)lines.push('   الإجابة الصحيحة: '+letters[ai]+') '+String(opts[ai]).trim());
+  });
+  return lines.join('\n');
+}
 function openLesson(key){
   const l=LESSONS.find(x=>x.key===key);if(!l)return;
   CUR_LESSON=l;LS.set(llKey(),key);
@@ -1212,6 +1229,23 @@ function openLesson(key){
   grid.appendChild(pt);
   $('#reviewInfo').textContent=`${ar(n)} سؤالًا مع الإجابة الصحيحة`;
   $('#reviewBtn').onclick=()=>startExam('review:'+key,l,true);
+  const mc=$('#mistCopy');
+  if(mc){
+    const ml=mistPool().filter(x=>x.lesson===l.title);
+    if(!ml.length){mc.style.display='none';}
+    else{
+      mc.style.display='';
+      const mi=$('#mistCopyInfo');
+      if(mi)mi.textContent=cntPhrase(ml.length,'سؤال واحد','سؤالين','أسئلة','سؤالًا')+' في دفتر الأخطاء';
+      mc.onclick=()=>{
+        const en=mc.querySelector('.en');if(!en)return;
+        const t0=en.textContent;
+        const flash=m=>{en.textContent=m;setTimeout(()=>{if(en)en.textContent=t0;},1800);};
+        copyText(copyLessonMistakes(l,ml),()=>flash('اتنسخ ✓'),()=>flash('النسخ مش متاح'));
+      };
+    }
+  }
+
   renderLessonStats(key);
   go('lesson');
 }
