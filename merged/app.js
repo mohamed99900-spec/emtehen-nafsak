@@ -901,7 +901,12 @@ function renderHome(){
     const q=vis.reduce((a,l)=>a+l.pool.length,0);
     const us=unitStats().find(x=>x.title===u.title)||{n:0,avg:null};
     const usLine=us.n?'<div style="font-size:11.5px;color:#e8c87a;margin-top:3px;unicode-bidi:plaintext">محاولاتك '+ar(us.n)+' · متوسط '+ar(us.avg)+'٪</div>':'';
-    div.innerHTML=`<div class="head"><div class="dot"></div><div class="t"><h3>${u.title}</h3><p>${ar(vis.length)} دروس · ${ar(q)} سؤالًا في البنك${weakNote(vis)}</p>${usLine}</div><div class="chev">▾</div></div><div class="lessons"></div>`;
+    /* how much of this unit is really covered, from real attempts only */
+    const uDone=u.lessons.filter(l=>S.attempts.some(a=>String((a&&a.key)||'').indexOf('lesson:'+l.key+':')===0)).length;
+    const uTot=u.lessons.length,uAll=uTot>0&&uDone===uTot;
+    const uProg=uDone?('<div class="uprog"><div class="fill" style="width:'+Math.round(uDone/uTot*100)+'%"></div></div>'+
+      '<div class="upnote">خلصت '+ar(uDone)+' من '+ar(uTot)+' '+((uTot>=3&&uTot<=10)?'دروس':'درسًا')+'</div>'):'';
+    div.innerHTML=`<div class="head"><div class="dot"></div><div class="t"><h3>${u.title}${uAll?' <span class="ubadge">خلصت ✓</span>':''}</h3><p>${ar(vis.length)} دروس · ${ar(q)} سؤالًا في البنك${weakNote(vis)}</p>${usLine}${uProg}</div><div class="chev">▾</div></div><div class="lessons"></div>`;
     div.querySelector('.head').onclick=()=>div.classList.toggle('open');
     const um=mistPool().filter(q=>u.lessons.some(l=>l.title===q.lesson));
     if(um.length){
