@@ -1424,8 +1424,10 @@ function renderHome(){
     /* how much of this unit is really covered, from real attempts only */
     const uDone=u.lessons.filter(l=>S.attempts.some(a=>String((a&&a.key)||'').indexOf('lesson:'+l.key+':')===0)).length;
     const uTot=u.lessons.length,uAll=uTot>0&&uDone===uTot;
+    const uNear=uDone>0&&uTot-uDone===1;
     const uProg=uDone?('<div class="uprog"><div class="fill" style="width:'+Math.round(uDone/uTot*100)+'%"></div></div>'+
-      '<div class="upnote">خلصت '+ar(uDone)+' من '+ar(uTot)+' '+((uTot>=3&&uTot<=10)?'دروس':'درسًا')+'</div>'):'';
+      '<div class="upnote">خلصت '+ar(uDone)+' من '+ar(uTot)+' '+((uTot>=3&&uTot<=10)?'دروس':'درسًا')+
+      (uNear?' · <b style="color:#e8c87a">فاضل درس واحد وتخلص الوحدة</b>':'')+'</div>'):'';
     div.innerHTML=`<div class="head"><div class="dot"></div><div class="t"><h3>${u.title}${uAll?' <span class="ubadge">خلصت ✓</span>':''}</h3><p>${ar(vis.length)} دروس · ${ar(q)} سؤالًا في البنك${weakNote(vis)}</p>${usLine}${uProg}</div><div class="chev">▾</div></div><div class="lessons"></div>`;
     div.querySelector('.head').onclick=()=>div.classList.toggle('open');
     const um=mistPool().filter(q=>u.lessons.some(l=>l.title===q.lesson));
