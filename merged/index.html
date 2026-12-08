@@ -1926,7 +1926,16 @@ const fbtn=$('#qFlag');
     };
     opts.appendChild(d);
   });
-  const dots=$('#qDots');dots.innerHTML='';
+    const oldAdd=$('#qAddMist');if(oldAdd)oldAdd.remove();
+  if(E.review&&E.hideAns&&E.hidePick&&E.hidePick[E.i]!==undefined&&E.hidePick[E.i]!==q.answer){
+    const mb=document.createElement('button');
+    mb.type='button';mb.id='qAddMist';
+    mb.textContent=(mistAll()[q.id]>0)?'في أخطائي ✓':'ضيفه لأخطائي';
+    mb.style.cssText='display:block;width:100%;margin:10px 0 0;padding:9px 12px;border-radius:12px;font-family:inherit;font-size:12.5px;cursor:pointer;text-align:center;border:1px solid rgba(232,200,122,.45);background:rgba(232,200,122,.10);color:#f7e7a8;unicode-bidi:plaintext';
+    mb.onclick=()=>{const m=mistAll();if(!(m[q.id]>0)){m[q.id]=1;mistSave(m);}renderQ();};
+    opts.parentNode.insertBefore(mb,opts.nextSibling);
+  }
+const dots=$('#qDots');dots.innerHTML='';
   E.qs.forEach((_,ix)=>{const i=document.createElement('i');if(E.ans[ix]>=0)i.className='d';if(E.flags&&E.flags[ix])i.style.boxShadow='0 0 0 1.5px rgba(232,200,122,.85)';dots.appendChild(i);});
   $('#prevBtn').disabled=E.i===0;
   $('#nextBtn').textContent=E.i===E.qs.length-1?(E.review?'إنهاء':'تسليم الامتحان'):'التالي';
