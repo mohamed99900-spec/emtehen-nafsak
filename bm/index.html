@@ -482,6 +482,48 @@ const LS={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){MEM[k]=v;}}
 };
 const MEM={};
+/* ================= anonymous usage log ================= */
+/* One row per app per device per day in the shared baklog D1 database. The raw id
+   lives in a cookie on mofarag.workers.dev (same cookie the study app uses), so every
+   app under that domain sees one id and a person counts once; only the first 12 hex of
+   sha256("dev|"+id) ever leaves the device. No names, no emails, no IPs. */
+const LOG_COOKIE='mofarag_uid', LOG_SALT='dev|', LOG_DAY='imt_log_day';
+function logCookie(name){
+  const all=String(document.cookie||'').split(';');
+  for(let i=0;i<all.length;i++){
+    const s=all[i].replace(/^\s+/,'');
+    if(s.indexOf(name+'=')===0)return decodeURIComponent(s.slice(name.length+1));
+  }
+  return '';
+}
+function logRawId(){
+  const had=logCookie(LOG_COOKIE);
+  if(had)return had;
+  const id=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():('d'+Date.now().toString(36)+Math.random().toString(36).slice(2,10));
+  const host=location.hostname||'';
+  const dom=/(^|\.)mofarag\.workers\.dev$/.test(host)?'; Domain=mofarag.workers.dev':'';
+  document.cookie=LOG_COOKIE+'='+encodeURIComponent(id)+'; Path=/; Max-Age=63072000; SameSite=Lax'+dom;
+  return id;
+}
+function logDayKey(){return new Date().toISOString().slice(0,10);}
+function logVisit(){
+  try{
+    if(!/^https?:/.test(location.protocol))return;   /* the APK opens the file directly — nothing to send */
+    if(!(window.crypto&&crypto.subtle&&window.TextEncoder))return;
+    const day=logDayKey();
+    if(LS.get(LOG_DAY,'')===day)return;
+    const raw=logRawId();
+    if(!raw)return;
+    LS.set(LOG_DAY,day);
+    crypto.subtle.digest('SHA-256',new TextEncoder().encode(LOG_SALT+raw)).then(buf=>{
+      const b=new Uint8Array(buf),h=[];
+      for(let i=0;i<6;i++)h.push(('0'+b[i].toString(16)).slice(-2));
+      return fetch('/api/log',{method:'POST',headers:{'content-type':'application/json'},
+        body:JSON.stringify({device:h.join(''),day:day}),keepalive:true});
+    }).catch(()=>{});
+  }catch(e){}
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',logVisit);else logVisit();
 
 /* ================= bank ================= */
 const BANK=(window.BANK||[]).filter(q=>q.type==='mcq'&&q.options&&q.options.length===4);
