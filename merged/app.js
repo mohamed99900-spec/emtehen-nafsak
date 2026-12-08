@@ -390,6 +390,36 @@ function initSearch(){
   });
 }
 
+/* search the whole app at once: every subject's bank, then jump straight to the lesson */
+function openFromGlobal(q){
+  pickSubject(q.subject);
+  const l=LESSONS.find(x=>x.title===q.lesson&&x.unit===q.unit)||LESSONS.find(x=>x.title===q.lesson);
+  if(l)openLesson(l.key);
+}
+function wireGlobalSearch(){
+  const inp=$('#gSearch'),box=$('#gResults');
+  if(!inp||!box||inp._wired)return;
+  inp._wired=true;
+  inp.addEventListener('input',()=>{
+    const t=normAr(inp.value);
+    if(t.length<2){box.innerHTML='';return;}
+    const words=t.split(' ').filter(Boolean);
+    const hits=BANK_ALL.filter(q=>{
+      const hay=normAr(q.stem+' '+q.options.join(' '));
+      return words.every(w=>hay.indexOf(w)>=0);
+    }).slice(0,20);
+    box.innerHTML='';
+    if(!hits.length){box.innerHTML='<div class="qempty">مفيش سؤال فيه الكلمة دي في أي مادة</div>';return;}
+    hits.forEach(q=>{
+      const d=document.createElement('div');
+      d.className='qrow';
+      d.innerHTML='<div class="qs">'+q.stem+'</div><div class="qm">'+(SUBLABEL[q.subject]||'')+' · '+q.lesson+'</div>';
+      d.onclick=()=>openFromGlobal(q);
+      box.appendChild(d);
+    });
+  });
+}
+
 function go(id){$$('.screen').forEach(s=>s.classList.remove('on'));const el=$('#'+id);el.classList.add('on');window.scrollTo(0,0);document.body.dataset.scr=id;if(id==='home'){try{renderLast();}catch(e){}try{renderLastExam();}catch(e){}}}
 
 /* seeded shuffle */
@@ -1957,6 +1987,7 @@ function renderSubjects(){
     d.onclick=()=>pickSubject(meta.key);
     g.appendChild(d);
   });
+  wireGlobalSearch();
 }
 function pickSubject(key){
   ACTIVE=key;LS.set('imt_last',key);buildBank(key);load();
