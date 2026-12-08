@@ -1630,6 +1630,7 @@ function renderHome(){
       $('#mistCards').onclick=(ev)=>{ev.stopPropagation();openCards();};
       mistLessonList(mc);
       hardMistList(mc);
+  const barM=$('#mistCards')?$('#mistCards').parentNode:null;
   const oldN=oldMistPool().length;
   if(oldN){
     const ob=document.createElement('button');
@@ -1645,33 +1646,45 @@ function renderHome(){
     ob2.textContent='بطاقات الأخطاء القديمة';
     ob2.onclick=(ev)=>{ev.stopPropagation();openCards(oldMistPool());};
     if(bar)bar.appendChild(ob2);
-    const ob3=document.createElement('button');
-    ob3.type='button';ob3.id='mistCsv';
-    ob3.style.cssText='padding:6px 11px;border-radius:999px;font-size:12px;cursor:pointer;font-family:inherit;border:1px solid rgba(232,200,122,.45);background:rgba(232,200,122,.10);color:#f7e7a8;unicode-bidi:plaintext';
-    ob3.textContent='تصدير الأخطاء CSV';
-    ob3.onclick=(ev)=>{
-      ev.stopPropagation();
-      const txt=mistCsvText(),t0=ob3.textContent;
-      const flash=m=>{ob3.textContent=m;setTimeout(()=>{ob3.textContent=t0;},2200);};
-      let ok=false;
-      try{
-        const blob=new Blob([txt],{type:'text/csv;charset=utf-8'});
-        const url=URL.createObjectURL(blob);
-        const a=document.createElement('a');
-        a.href=url;a.download='emtehen-mistakes-'+new Date().toISOString().slice(0,10)+'.csv';
-        document.body.appendChild(a);a.click();
-        setTimeout(()=>{URL.revokeObjectURL(url);if(a.parentNode)a.parentNode.removeChild(a);},2000);
-        ok=true;
-      }catch(e){ok=false;}
-      if(ok){flash('اتنزّل ✓');return;}
-      try{
-        const ta=document.createElement('textarea');ta.value=txt;ta.style.cssText='position:fixed;left:-9999px;top:0';
-        document.body.appendChild(ta);ta.focus();ta.select();document.execCommand('copy');document.body.removeChild(ta);
-        flash('اتنسخ ✓');
-      }catch(e){flash('مش متاح هنا');}
-    };
-    if(bar)bar.appendChild(ob3);
   }
+  const ob3=document.createElement('button');
+  ob3.type='button';ob3.id='mistCsv';
+  ob3.style.cssText='padding:6px 11px;border-radius:999px;font-size:12px;cursor:pointer;font-family:inherit;border:1px solid rgba(232,200,122,.45);background:rgba(232,200,122,.10);color:#f7e7a8;unicode-bidi:plaintext';
+  ob3.textContent='تصدير الأخطاء CSV';
+  ob3.onclick=(ev)=>{
+    ev.stopPropagation();
+    const txt=mistCsvText(),t0=ob3.textContent;
+    const flash=m=>{ob3.textContent=m;setTimeout(()=>{ob3.textContent=t0;},2200);};
+    let ok=false;
+    try{
+      const blob=new Blob([txt],{type:'text/csv;charset=utf-8'});
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement('a');
+      a.href=url;a.download='emtehen-mistakes-'+new Date().toISOString().slice(0,10)+'.csv';
+      document.body.appendChild(a);a.click();
+      setTimeout(()=>{URL.revokeObjectURL(url);if(a.parentNode)a.parentNode.removeChild(a);},2000);
+      ok=true;
+    }catch(e){ok=false;}
+    if(ok){flash('اتنزّل ✓');return;}
+    try{
+      const ta=document.createElement('textarea');ta.value=txt;ta.style.cssText='position:fixed;left:-9999px;top:0';
+      document.body.appendChild(ta);ta.focus();ta.select();document.execCommand('copy');document.body.removeChild(ta);
+      flash('اتنسخ ✓');
+    }catch(e){flash('مش متاح هنا');}
+  };
+  if(barM)barM.appendChild(ob3);
+
+      const pbtn=document.createElement('button');
+      pbtn.type='button';pbtn.id='mistPrint';
+      pbtn.style.cssText='padding:6px 11px;border-radius:999px;font-size:12px;cursor:pointer;font-family:inherit;border:1px solid rgba(232,200,122,.45);background:rgba(232,200,122,.10);color:#f7e7a8;unicode-bidi:plaintext';
+      pbtn.textContent='اطبع دفتر الأخطاء';
+      pbtn.onclick=(ev)=>{
+        ev.stopPropagation();
+        if(printMistakes())return;
+        const t0=pbtn.textContent;pbtn.textContent='مفيش أخطاء تطبع';
+        setTimeout(()=>{pbtn.textContent=t0;},2200);
+      };
+      if(barM)barM.appendChild(pbtn);
 
       $('#mistClear').onclick=(ev)=>{
         ev.stopPropagation();
@@ -2580,6 +2593,33 @@ function printResults(){
     const tr=document.createElement('tr');
     [ARDATE(r.date),r.title,ar(r.score)+' من '+ar(r.total),ar(pctOf(r))+'٪'].forEach(v=>{
       const td=document.createElement('td');td.textContent=v;tr.appendChild(td);
+    });
+    tb.appendChild(tr);
+  });
+  tbl.appendChild(tb);sheet.appendChild(tbl);
+  window.print();
+  return true;
+}
+/* the notebook on paper, for a teacher or a parent: lesson, question, right answer, misses */
+function printMistakes(){
+  const pool=mistPool();
+  if(!pool.length)return false;
+  const m=mistAll(),sheet=printSheetNode();
+  sheet.textContent='';
+  const h=document.createElement('h1');h.textContent='دفتر الأخطاء';sheet.appendChild(h);
+  const meta=document.createElement('p');meta.className='meta';
+  meta.textContent=(S.name||'الطالب').trim()+' · '+subLabelNow()+' · '+ARDATE(Date.now())+' · '+
+    cntPhrase(pool.length,'سؤال واحد','سؤالين','أسئلة','سؤالًا');
+  sheet.appendChild(meta);
+  const tbl=document.createElement('table');
+  const thead=document.createElement('thead'),hr=document.createElement('tr');
+  ['الدرس','السؤال','الإجابة الصحيحة','الغلطات'].forEach(t=>{const th=document.createElement('th');th.textContent=t;hr.appendChild(th);});
+  thead.appendChild(hr);tbl.appendChild(thead);
+  const tb=document.createElement('tbody');
+  pool.forEach(q=>{
+    const tr=document.createElement('tr');
+    [lrmIf(q.lesson),lrmIf(q.stem||''),lrmIf((q.options||[])[q.answer]||''),ar(m[q.id]||1)].forEach(v=>{
+      const td=document.createElement('td');td.dir='auto';td.textContent=v;tr.appendChild(td);
     });
     tb.appendChild(tr);
   });
