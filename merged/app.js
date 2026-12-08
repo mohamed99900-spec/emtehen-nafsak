@@ -394,6 +394,18 @@ function streakText(n){
   if(n===2)return 'سلسلة: يومين ورا بعض';
   return 'سلسلة: '+ar(n)+' أيام ورا بعض';
 }
+/* this week against the week before it: only when both weeks have real attempts */
+function weekCompare(){
+  const now=Date.now(),W=7*24*3600*1000;
+  const cur=(S.attempts||[]).filter(a=>a&&a.date&&a.date>=now-W&&a.total>0);
+  const prev=(S.attempts||[]).filter(a=>a&&a.date&&a.date>=now-2*W&&a.date<now-W&&a.total>0);
+  if(!cur.length||!prev.length)return '';
+  const avg=rows=>Math.round(rows.reduce((s,a)=>s+pctOf(a),0)/rows.length);
+  const c=avg(cur),p=avg(prev),d=c-p;
+  const word=d>=3?'أحسن من اللي فات بـ '+ar(d)+'٪':(d<=-3?'أقل من اللي فات بـ '+ar(-d)+'٪':'زي اللي فات بالظبط');
+  const col=d>0?'#7ee0a8':(d<0?'#ff9a9a':'#e8c87a');
+  return '<p style="margin:9px 0 0;padding-top:9px;border-top:1px solid rgba(232,200,122,.14);font-size:12px;color:#a3a196;unicode-bidi:plaintext">الأسبوع ده <b style="color:'+col+'">'+word+'</b> · '+cntPhrase(cur.length,'امتحان واحد','امتحانين','امتحانات','امتحان')+' مقابل '+cntPhrase(prev.length,'امتحان واحد','امتحانين','امتحانات','امتحان')+'</p>';
+}
 function weekStats(){
   const from=Date.now()-7*24*3600*1000;
   const rows=S.attempts.filter(a=>a&&a.date&&a.date>=from);
@@ -628,7 +640,7 @@ function renderWeek(){
   if(!wc){wc=document.createElement('div');wc.id='weekCard';pc.parentNode.insertBefore(wc,pc);}
   const w=weekStats();
   if(!w.n){
-    wc.innerHTML='<div class="card pad"><h3 style="margin:0 0 6px">آخر ٧ أيام</h3><p style="margin:0;color:#a3a196;font-size:13px;line-height:1.8">لسه مفيش امتحانات في آخر أسبوع — ابدأ بدرس واحد النهاردة.</p>'+dayGoal()+dayStudy()+weekGoal()+subGoalLine()+monthLine()+bestTime()+'<div id="weakUnit" style="margin-top:10px"></div></div>';
+    wc.innerHTML='<div class="card pad"><h3 style="margin:0 0 6px">آخر ٧ أيام</h3><p style="margin:0;color:#a3a196;font-size:13px;line-height:1.8">لسه مفيش امتحانات في آخر أسبوع — ابدأ بدرس واحد النهاردة.</p>'+dayGoal()+dayStudy()+weekGoal()+subGoalLine()+monthLine()+bestTime()+weekCompare()+'<div id="weakUnit" style="margin-top:10px"></div></div>';
     renderWeakUnit();
     return;
   }
@@ -636,7 +648,7 @@ function renderWeek(){
     '<div class="stat"><div class="v">'+ar(w.n)+'</div><div class="k">امتحان</div></div>'+
     '<div class="stat"><div class="v">'+ar(w.avg)+'٪</div><div class="k">متوسط النتيجة</div></div>'+
     '<div class="stat"><div class="v">'+ar(w.days)+' من ٧</div><div class="k">أيام مذاكرة</div></div></div>'+
-    '<p style="margin:10px 0 0;font-size:12.5px;color:#e8c87a">'+streakText(streakDays())+'</p>'+dayGoal()+dayStudy()+weekGoal()+subGoalLine()+monthLine()+bestTime()+'<div id="weakUnit" style="margin-top:10px"></div></div>';
+    '<p style="margin:10px 0 0;font-size:12.5px;color:#e8c87a">'+streakText(streakDays())+'</p>'+dayGoal()+dayStudy()+weekGoal()+subGoalLine()+monthLine()+bestTime()+weekCompare()+'<div id="weakUnit" style="margin-top:10px"></div></div>';
   renderWeakUnit();
 }
 
