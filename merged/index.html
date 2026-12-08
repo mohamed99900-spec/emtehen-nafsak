@@ -1891,13 +1891,15 @@ function renderQ(){
   const q=E.qs[E.i];
   const fOn=!!(E.flags&&E.flags[E.i]);
   $('#qNum').innerHTML='<span>'+(E.review?'سؤال ':'سؤال ')+ar(E.i+1)+' من '+ar(E.qs.length)+'</span>'+
-    (E.review?'<button type="button" id="qCopy" style="float:left;font-family:inherit;font-size:11px;padding:3px 9px;border-radius:999px;cursor:pointer;border:1px solid rgba(232,200,122,.45);background:rgba(232,200,122,.10);color:#f7e7a8;unicode-bidi:plaintext">انسخ السؤال</button>':'<button type="button" id="qFlag" style="float:left;font-family:inherit;font-size:11px;padding:3px 9px;border-radius:999px;cursor:pointer;border:1px solid '+(fOn?'transparent':'rgba(232,200,122,.28)')+';'+(fOn?'background:linear-gradient(135deg,#f7e7a8,#c9a227);color:#231a05;':'background:rgba(255,255,255,.04);color:#f5f1e6;')+'">'+(fOn?'معلّم ✓':'علّم')+'</button>');
+    (E.review?'<button type="button" id="qCopy" style="float:left;font-family:inherit;font-size:11px;padding:3px 9px;border-radius:999px;cursor:pointer;border:1px solid rgba(232,200,122,.45);background:rgba(232,200,122,.10);color:#f7e7a8;unicode-bidi:plaintext">انسخ السؤال</button><button type="button" id="qHide" style="float:left;margin-right:6px;font-family:inherit;font-size:11px;padding:3px 9px;border-radius:999px;cursor:pointer;border:1px solid rgba(232,200,122,.28);background:rgba(255,255,255,.04);color:#f5f1e6;unicode-bidi:plaintext">'+(E.hideAns?'ورّيني الإجابة':'خبّي الإجابة')+'</button>':'<button type="button" id="qFlag" style="float:left;font-family:inherit;font-size:11px;padding:3px 9px;border-radius:999px;cursor:pointer;border:1px solid '+(fOn?'transparent':'rgba(232,200,122,.28)')+';'+(fOn?'background:linear-gradient(135deg,#f7e7a8,#c9a227);color:#231a05;':'background:rgba(255,255,255,.04);color:#f5f1e6;')+'">'+(fOn?'معلّم ✓':'علّم')+'</button>');
     const cbtn=$('#qCopy');
   if(cbtn)cbtn.onclick=()=>{
     const t0=cbtn.textContent;
     const flash=m=>{cbtn.textContent=m;setTimeout(()=>{if(cbtn)cbtn.textContent=t0;},1800);};
     copyText(copyQuestionText(q),()=>flash('اتنسخ ✓'),()=>flash('النسخ مش متاح'));
   };
+  const hbtn=$('#qHide');
+  if(hbtn)hbtn.onclick=()=>{E.hideAns=!E.hideAns;renderQ();};
 const fbtn=$('#qFlag');
   if(fbtn)fbtn.onclick=()=>{if(!E.flags)E.flags=new Array(E.qs.length).fill(false);E.flags[E.i]=!E.flags[E.i];renderQ();saveLive();};
   $('#qStem').textContent=q.stem;
@@ -1911,12 +1913,17 @@ const fbtn=$('#qFlag');
     const d=document.createElement('div');
     d.className='opt';
     d.innerHTML=`<div class="k">${letters[oi]}</div><div>${o}</div>`;
-    if(E.review){
+    if(E.review&&!E.hideAns){
       if(oi===q.answer)d.classList.add('correct');
       if(oi===E.ans[E.i]&&oi!==q.answer)d.classList.add('wrong');
+    }else if(E.review){
+      if(E.hidePick&&E.hidePick[E.i]===oi)d.classList.add('sel');
     }else if(E.practice&&E.ans[E.i]>=0){if(oi===q.answer)d.classList.add('correct');if(oi===E.ans[E.i]&&oi!==q.answer)d.classList.add('wrong');}
     else if(E.ans[E.i]===oi)d.classList.add('sel');
-    d.onclick=()=>{if(E.review||(E.practice&&E.ans[E.i]>=0))return;E.ans[E.i]=oi;renderQ();saveLive();};
+    d.onclick=()=>{
+      if(E.review){if(E.hideAns){if(!E.hidePick)E.hidePick=[];E.hidePick[E.i]=oi;renderQ();}return;}
+      if(E.practice&&E.ans[E.i]>=0)return;E.ans[E.i]=oi;renderQ();saveLive();
+    };
     opts.appendChild(d);
   });
   const dots=$('#qDots');dots.innerHTML='';
