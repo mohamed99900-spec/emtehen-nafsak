@@ -959,9 +959,71 @@ function weekSummaryText(){
 function weekShare(){
   const now=Date.now(),W=7*24*3600*1000;
   if(!(S.attempts||[]).some(a=>a&&a.date&&a.date>=now-W&&a.total>0))return '';
-  return '<button type="button" id="weekShareBtn" style="display:block;width:100%;box-sizing:border-box;margin:10px 0 0;padding:9px 12px;border-radius:12px;font-family:inherit;font-size:12.5px;cursor:pointer;text-align:center;border:1px solid rgba(232,200,122,.28);background:rgba(232,200,122,.08);color:#f5f1e6;unicode-bidi:plaintext">شارك ملخص الأسبوع</button>';
+  return '<button type="button" id="weekShareBtn" style="display:block;width:100%;box-sizing:border-box;margin:10px 0 0;padding:9px 12px;border-radius:12px;font-family:inherit;font-size:12.5px;cursor:pointer;text-align:center;border:1px solid rgba(232,200,122,.28);background:rgba(232,200,122,.08);color:#f5f1e6;unicode-bidi:plaintext">شارك ملخص الأسبوع</button>'+weekPrint();
+}
+/* print the last seven days as a paper sheet: the headline numbers, then the week's exams */
+function printWeek(){
+  const now=Date.now(),W=7*24*3600*1000;
+  const rows=(S.attempts||[]).filter(a=>a&&a.date&&a.date>=now-W&&a.total>0);
+  if(!rows.length)return false;
+  const avg=Math.round(rows.reduce((s,a)=>s+pctOf(a),0)/rows.length);
+  const dayKeys={};
+  rows.forEach(a=>{const d=new Date(a.date);dayKeys[d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate()]=1;});
+  const days=Object.keys(dayKeys).length;
+  const sheet=printSheetNode();
+  sheet.textContent='';
+  const h=document.createElement('h1');h.textContent='ملخص آخر ٧ أيام';sheet.appendChild(h);
+  const meta=document.createElement('p');meta.className='meta';
+  meta.textContent=(S.name||'الطالب').trim()+' · '+subLabelNow()+' · '+ARDATE(now);
+  sheet.appendChild(meta);
+  const facts=[
+    ['عدد الامتحانات',cntPhrase(rows.length,'امتحان واحد','امتحانين','امتحانات','امتحان')],
+    ['متوسط النتيجة',ar(avg)+'٪'],
+    ['أيام المذاكرة',ar(days)+' من ٧']
+  ];
+  const st=streakDays();
+  if(st>0)facts.push(['سلسلة المذاكرة',cntPhrase(st,'يوم واحد','يومين','أيام','يوم')+' ورا بعض']);
+  const dat=weekCompareData();
+  if(dat)facts.push(['مقارنة بالأسبوع اللي فات',weekCompareWords(dat.d)+' · '+weekCompareCounts(dat)]);
+  const ft=document.createElement('table');
+  const fb=document.createElement('tbody');
+  facts.forEach(f=>{
+    const tr=document.createElement('tr');
+    const c1=document.createElement('td');c1.textContent=f[0];c1.style.fontWeight='700';c1.style.width='45%';
+    const c2=document.createElement('td');c2.textContent=f[1];
+    tr.appendChild(c1);tr.appendChild(c2);fb.appendChild(tr);
+  });
+  ft.appendChild(fb);sheet.appendChild(ft);
+  const cap=document.createElement('p');cap.className='meta';cap.style.marginTop='14px';cap.textContent='امتحانات الأسبوع';
+  sheet.appendChild(cap);
+  const tbl=document.createElement('table');
+  const thead=document.createElement('thead'),hr=document.createElement('tr');
+  ['التاريخ','الامتحان','الدرجة','النسبة'].forEach(t=>{const th=document.createElement('th');th.textContent=t;hr.appendChild(th);});
+  thead.appendChild(hr);tbl.appendChild(thead);
+  const tb=document.createElement('tbody');
+  rows.slice().sort((a,b)=>b.date-a.date).forEach(r=>{
+    const tr=document.createElement('tr');
+    [ARDATE(r.date),String(r.title||''),ar(r.score)+' من '+ar(r.total),ar(pctOf(r))+'٪'].forEach(v=>{
+      const td=document.createElement('td');td.textContent=v;tr.appendChild(td);
+    });
+    tb.appendChild(tr);
+  });
+  tbl.appendChild(tb);sheet.appendChild(tbl);
+  window.print();
+  return true;
+}
+/* the paper button that sits under «شارك ملخص الأسبوع» */
+function weekPrint(){
+  return '<button type="button" id="weekPrintBtn" style="display:block;width:100%;box-sizing:border-box;margin:8px 0 0;padding:9px 12px;border-radius:12px;font-family:inherit;font-size:12.5px;cursor:pointer;text-align:center;border:1px solid rgba(232,200,122,.28);background:rgba(232,200,122,.08);color:#f5f1e6;unicode-bidi:plaintext">اطبع ملخص الأسبوع</button>';
 }
 function wireWeekShare(){
+  const wpb=$('#weekPrintBtn');
+  if(wpb)wpb.onclick=()=>{
+    if(printWeek())return;
+    const t0=wpb.textContent;wpb.textContent='مفيش حاجة تطبع';
+    setTimeout(()=>{wpb.textContent=t0;},2200);
+  };
+
   const b=$('#weekShareBtn');if(!b)return;
   b.onclick=()=>{
     const txt=weekSummaryText();if(!txt)return;
