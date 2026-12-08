@@ -84,6 +84,17 @@ function mistAll(){return ACTIVE?LS.get('imt_mist_'+ACTIVE,{}):{};}
 function mistSave(m){if(ACTIVE)LS.set('imt_mist_'+ACTIVE,m);}
 function mistPool(){const m=mistAll();return BANK_ALL.filter(q=>q.subject===ACTIVE&&m[q.id]>0);}
 /* when each mistake entered the notebook: the only way «older than» can be honest */
+/* the notebook as a CSV a teacher can open: lesson, question, right answer, misses, date */
+function mistCsvText(){
+  const m=mistAll(),ts=mistTsAll(),pad=n=>String(n).padStart(2,'0'),sub=subLabelNow();
+  const out=[['المادة','الدرس','السؤال','الإجابة الصحيحة','عدد الغلطات','أول ما دخل الدفتر'].map(csvCell).join(',')];
+  mistPool().forEach(q=>{
+    let when='';
+    if(ts[q.id]>0){const d=new Date(ts[q.id]);when=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+    out.push([sub,q.lesson,String(q.stem||''),String((q.options||[])[q.answer]||''),m[q.id]||0,when].map(csvCell).join(','));
+  });
+  return '\ufeff'+out.join('\r\n')+'\r\n';
+}
 function mistTsAll(){return ACTIVE?LS.get('imt_mists_'+ACTIVE,{}):{};}
 function mistTsSave(t){if(ACTIVE)LS.set('imt_mists_'+ACTIVE,t);}
 function mistTsMark(id){if(!id)return;const t=mistTsAll();if(!(t[id]>0)){t[id]=Date.now();mistTsSave(t);}}
@@ -1106,6 +1117,32 @@ function renderHome(){
     ob2.textContent='بطاقات الأخطاء القديمة';
     ob2.onclick=(ev)=>{ev.stopPropagation();openCards(oldMistPool());};
     if(bar)bar.appendChild(ob2);
+    const ob3=document.createElement('button');
+    ob3.type='button';ob3.id='mistCsv';
+    ob3.style.cssText='padding:6px 11px;border-radius:999px;font-size:12px;cursor:pointer;font-family:inherit;border:1px solid rgba(232,200,122,.45);background:rgba(232,200,122,.10);color:#f7e7a8;unicode-bidi:plaintext';
+    ob3.textContent='تصدير الأخطاء CSV';
+    ob3.onclick=(ev)=>{
+      ev.stopPropagation();
+      const txt=mistCsvText(),t0=ob3.textContent;
+      const flash=m=>{ob3.textContent=m;setTimeout(()=>{ob3.textContent=t0;},2200);};
+      let ok=false;
+      try{
+        const blob=new Blob([txt],{type:'text/csv;charset=utf-8'});
+        const url=URL.createObjectURL(blob);
+        const a=document.createElement('a');
+        a.href=url;a.download='emtehen-mistakes-'+new Date().toISOString().slice(0,10)+'.csv';
+        document.body.appendChild(a);a.click();
+        setTimeout(()=>{URL.revokeObjectURL(url);if(a.parentNode)a.parentNode.removeChild(a);},2000);
+        ok=true;
+      }catch(e){ok=false;}
+      if(ok){flash('اتنزّل ✓');return;}
+      try{
+        const ta=document.createElement('textarea');ta.value=txt;ta.style.cssText='position:fixed;left:-9999px;top:0';
+        document.body.appendChild(ta);ta.focus();ta.select();document.execCommand('copy');document.body.removeChild(ta);
+        flash('اتنسخ ✓');
+      }catch(e){flash('مش متاح هنا');}
+    };
+    if(bar)bar.appendChild(ob3);
   }
 
       $('#mistClear').onclick=(ev)=>{
