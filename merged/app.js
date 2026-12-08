@@ -1301,12 +1301,45 @@ function updateTimer(){
   if(E.left<=60&&!E.warn1){E.warn1=true;examWarn('باقي دقيقة واحدة — راجع إجاباتك');}
   if(E.left<=10&&!E.warn2){E.warn2=true;examWarn('باقي ١٠ ثواني');}
 }
+/* copy one question as plain text: lesson, stem, the options, the correct answer */
+function copyText(txt,done,fail){
+  const manual=()=>{
+    try{
+      const ta=document.createElement('textarea');ta.value=txt;ta.style.cssText='position:fixed;left:-9999px;top:0';
+      document.body.appendChild(ta);ta.focus();ta.select();
+      const ok=document.execCommand('copy');document.body.removeChild(ta);
+      if(ok)done();else fail();
+    }catch(e){fail();}
+  };
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,manual);return;}
+  }catch(e){}
+  manual();
+}
+function copyQuestionText(q){
+  const letters=['أ','ب','ج','د'];
+  const lines=[];
+  const who=[subLabelNow(),String((q&&q.lesson)||'')].filter(Boolean).join(' · ');
+  if(who)lines.push(who);
+  lines.push('السؤال: '+String((q&&q.stem)||'').trim());
+  const opts=(q&&q.options)||[];
+  opts.forEach((o,i)=>lines.push(letters[i]+') '+String(o).trim()));
+  const ai=+((q&&q.answer)||0);
+  if(opts[ai]!==undefined)lines.push('الإجابة الصحيحة: '+letters[ai]+') '+String(opts[ai]).trim());
+  return lines.join('\n');
+}
 function renderQ(){
   const q=E.qs[E.i];
   const fOn=!!(E.flags&&E.flags[E.i]);
   $('#qNum').innerHTML='<span>'+(E.review?'سؤال ':'سؤال ')+ar(E.i+1)+' من '+ar(E.qs.length)+'</span>'+
-    (E.review?'':'<button type="button" id="qFlag" style="float:left;font-family:inherit;font-size:11px;padding:3px 9px;border-radius:999px;cursor:pointer;border:1px solid '+(fOn?'transparent':'rgba(232,200,122,.28)')+';'+(fOn?'background:linear-gradient(135deg,#f7e7a8,#c9a227);color:#231a05;':'background:rgba(255,255,255,.04);color:#f5f1e6;')+'">'+(fOn?'معلّم ✓':'علّم')+'</button>');
-  const fbtn=$('#qFlag');
+    (E.review?'<button type="button" id="qCopy" style="float:left;font-family:inherit;font-size:11px;padding:3px 9px;border-radius:999px;cursor:pointer;border:1px solid rgba(232,200,122,.45);background:rgba(232,200,122,.10);color:#f7e7a8;unicode-bidi:plaintext">انسخ السؤال</button>':'<button type="button" id="qFlag" style="float:left;font-family:inherit;font-size:11px;padding:3px 9px;border-radius:999px;cursor:pointer;border:1px solid '+(fOn?'transparent':'rgba(232,200,122,.28)')+';'+(fOn?'background:linear-gradient(135deg,#f7e7a8,#c9a227);color:#231a05;':'background:rgba(255,255,255,.04);color:#f5f1e6;')+'">'+(fOn?'معلّم ✓':'علّم')+'</button>');
+    const cbtn=$('#qCopy');
+  if(cbtn)cbtn.onclick=()=>{
+    const t0=cbtn.textContent;
+    const flash=m=>{cbtn.textContent=m;setTimeout(()=>{if(cbtn)cbtn.textContent=t0;},1800);};
+    copyText(copyQuestionText(q),()=>flash('اتنسخ ✓'),()=>flash('النسخ مش متاح'));
+  };
+const fbtn=$('#qFlag');
   if(fbtn)fbtn.onclick=()=>{if(!E.flags)E.flags=new Array(E.qs.length).fill(false);E.flags[E.i]=!E.flags[E.i];renderQ();saveLive();};
   $('#qStem').textContent=q.stem;
   $('#qCount').textContent=q.lesson;
