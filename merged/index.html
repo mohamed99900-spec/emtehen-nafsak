@@ -1542,6 +1542,8 @@ function renderHome(){
   });
   renderLast();
   let firstUnit=true;
+  /* the notebook, once, so every lesson line can show its own count */
+  const mp=mistPool();
   UNITS.forEach((u,ui)=>{
     const vis=u.lessons.filter(matchF);
     if(!vis.length)return;
@@ -1560,7 +1562,7 @@ function renderHome(){
       (uNear?' · <b style="color:#e8c87a">فاضل درس واحد وتخلص الوحدة</b>':'')+'</div>'):'';
     div.innerHTML=`<div class="head"><div class="dot"></div><div class="t"><h3>${u.title}${uAll?' <span class="ubadge">خلصت ✓</span>':''}</h3><p>${ar(vis.length)} دروس · ${ar(q)} سؤالًا في البنك${weakNote(vis)}</p>${usLine}${uProg}</div><div class="chev">▾</div></div><div class="lessons"></div>`;
     div.querySelector('.head').onclick=()=>div.classList.toggle('open');
-    const um=mistPool().filter(q=>u.lessons.some(l=>l.title===q.lesson));
+    const um=mp.filter(q=>u.lessons.some(l=>l.title===q.lesson));
     if(um.length){
       const ub=document.createElement('button');
       ub.type='button';ub.className='uerrBtn';
@@ -1572,11 +1574,12 @@ function renderHome(){
     const box=div.querySelector('.lessons');
     orderLessonsByWeak(vis).forEach(l=>{
       const doneN=l.pool.length?S.attempts.filter(a=>a.scope===l.key).length:0;
+      const mistL=mp.filter(q=>q.lesson===l.title).length;
       const bestL=lessonStats(l.key).best;
       const avgL=lessonStats(l.key).avg;
       const row=document.createElement('div');
       row.className='lesson';
-      row.innerHTML=`<div class="dot"></div><div class="lt"><div class="a">${l.title}</div><div class="b">${ar(l.pool.length)} سؤالًا · ${ar(doneN)} محاولة${avgL!==null?' · متوسط '+ar(avgL)+'٪':''}</div></div>
+      row.innerHTML=`<div class="dot"></div><div class="lt"><div class="a">${l.title}</div><div class="b">${ar(l.pool.length)} سؤالًا · ${ar(doneN)} محاولة${avgL!==null?' · متوسط '+ar(avgL)+'٪':''}${mistL?' · <b style="color:#e8c87a">'+ar(mistL)+' في دفتر الأخطاء</b>':''}</div></div>
         <div class="badge ${bestL!==null?'done':''}">${bestL!==null?ar(bestL)+'٪':'جديد'}</div>`;
       row.onclick=()=>openLesson(l.key);
       box.appendChild(row);
