@@ -1100,6 +1100,12 @@ function renderHome(){
     ob.onclick=(ev)=>{ev.stopPropagation();startExam('oldmist');};
     const bar=$('#mistCards')?$('#mistCards').parentNode:null;
     if(bar)bar.appendChild(ob);
+    const ob2=document.createElement('button');
+    ob2.type='button';ob2.id='mistOldCards';
+    ob2.style.cssText='padding:6px 11px;border-radius:999px;font-size:12px;cursor:pointer;font-family:inherit;border:1px solid rgba(232,200,122,.45);background:rgba(232,200,122,.10);color:#f7e7a8;unicode-bidi:plaintext';
+    ob2.textContent='بطاقات الأخطاء القديمة';
+    ob2.onclick=(ev)=>{ev.stopPropagation();openCards(oldMistPool());};
+    if(bar)bar.appendChild(ob2);
   }
 
       $('#mistClear').onclick=(ev)=>{
