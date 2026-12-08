@@ -286,6 +286,21 @@ input[type=text]:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 
 .qrow .qm{font-size:11.5px;color:var(--muted);margin-top:5px}
 .qempty{font-size:12.5px;color:var(--muted);padding:4px 2px}
 </style>
+<style id="printCss">
+#printSheet{display:none;color:#111;background:#fff;padding:18px;direction:rtl;font-family:'Tajawal',system-ui,-apple-system,'Segoe UI',sans-serif}
+#printSheet h1{font-size:19px;margin:0 0 4px;color:#111}
+#printSheet .meta{font-size:12px;color:#444;margin:0 0 12px}
+#printSheet table{width:100%;border-collapse:collapse;font-size:12px}
+#printSheet th,#printSheet td{border:1px solid #b9b9b9;padding:6px 8px;text-align:right}
+#printSheet th{background:#f0f0f0}
+@media print{
+  html,body{background:#fff!important}
+  body::before,body::after{display:none!important;content:none!important}
+  body>*:not(#printSheet){display:none!important}
+  #printSheet{display:block!important}
+  #printSheet thead{display:table-header-group}
+}
+</style>
 </head>
 <body>
 
@@ -2260,6 +2275,38 @@ function subLabelNow(){
   const t=document.title||'',i=t.lastIndexOf('\u2014');
   return i>=0?t.slice(i+1).trim():'';
 }
+/* print the visible results log as a paper sheet: name, subject, date, the rows */
+function printSheetNode(){
+  let sheet=document.getElementById('printSheet');
+  if(!sheet){sheet=document.createElement('div');sheet.id='printSheet';document.body.appendChild(sheet);}
+  return sheet;
+}
+function printResults(){
+  const rows=histRows();
+  if(!rows.length)return false;
+  const sheet=printSheetNode();
+  sheet.textContent='';
+  const h=document.createElement('h1');h.textContent='سجل النتائج';sheet.appendChild(h);
+  const meta=document.createElement('p');meta.className='meta';
+  meta.textContent=(S.name||'الطالب').trim()+' · '+subLabelNow()+' · '+ARDATE(Date.now())+' · '+
+    cntPhrase(rows.length,'نتيجة واحدة','نتيجتين','نتائج','نتيجة');
+  sheet.appendChild(meta);
+  const tbl=document.createElement('table');
+  const thead=document.createElement('thead'),hr=document.createElement('tr');
+  ['التاريخ','الامتحان','الدرجة','النسبة'].forEach(t=>{const th=document.createElement('th');th.textContent=t;hr.appendChild(th);});
+  thead.appendChild(hr);tbl.appendChild(thead);
+  const tb=document.createElement('tbody');
+  rows.forEach(r=>{
+    const tr=document.createElement('tr');
+    [ARDATE(r.date),r.title,ar(r.score)+' من '+ar(r.total),ar(pctOf(r))+'٪'].forEach(v=>{
+      const td=document.createElement('td');td.textContent=v;tr.appendChild(td);
+    });
+    tb.appendChild(tr);
+  });
+  tbl.appendChild(tb);sheet.appendChild(tbl);
+  window.print();
+  return true;
+}
 function histCsvText(rows){
   const sub=subLabelNow();
   const pad=n=>String(n).padStart(2,'0');
@@ -2352,6 +2399,15 @@ function renderHist(){
     else if(copyTxt(txt)){flash('اتنسخ ✓');}
     else{flash('مش متاح هنا');}
   };
+  const pbtn=document.createElement('button');
+  pbtn.type='button';pbtn.id='histPrint';pbtn.textContent='اطبع سجل النتائج';pbtn.title='نسخة منسّقة للورق من النتائج الظاهرة';
+  pbtn.style.cssText='padding:7px 12px;border-radius:999px;font-size:12px;cursor:pointer;font-family:inherit;border:1px solid rgba(232,200,122,.45);background:rgba(232,200,122,.10);color:#f7e7a8;unicode-bidi:plaintext';
+  pbtn.onclick=()=>{
+    if(printResults())return;
+    const t0=pbtn.textContent;pbtn.textContent='مفيش نتايج تطبع';
+    setTimeout(()=>{pbtn.textContent=t0;},2200);
+  };
+  bar.appendChild(pbtn);
   bar.appendChild(exp);
   renderHistRows();
 }
