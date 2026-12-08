@@ -1250,7 +1250,9 @@ function renderHome(){
     div.className='card unit'+(firstUnit?' open':'');
     firstUnit=false;
     const q=vis.reduce((a,l)=>a+l.pool.length,0);
-    div.innerHTML=`<div class="head"><div class="dot"></div><div class="t"><h3>${u.title}</h3><p>${ar(vis.length)} دروس · ${ar(q)} سؤالًا في البنك${weakNote(vis)}</p></div><div class="chev">▾</div></div><div class="lessons"></div>`;
+    const us=unitStats().find(x=>x.title===u.title)||{n:0,avg:null};
+    const usLine=us.n?'<div style="font-size:11.5px;color:#e8c87a;margin-top:3px;unicode-bidi:plaintext">محاولاتك '+ar(us.n)+' · متوسط '+ar(us.avg)+'٪</div>':'';
+    div.innerHTML=`<div class="head"><div class="dot"></div><div class="t"><h3>${u.title}</h3><p>${ar(vis.length)} دروس · ${ar(q)} سؤالًا في البنك${weakNote(vis)}</p>${usLine}</div><div class="chev">▾</div></div><div class="lessons"></div>`;
     div.querySelector('.head').onclick=()=>div.classList.toggle('open');
     const um=mistPool().filter(q=>u.lessons.some(l=>l.title===q.lesson));
     if(um.length){
