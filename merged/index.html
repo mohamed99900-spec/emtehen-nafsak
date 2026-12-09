@@ -2418,7 +2418,8 @@ function renderResult(rec,auto){
       if(E.ans[i]===q.answer)g.ok++;
     });
     if(groups.size<2){box.style.display='none';box.textContent='';return;}
-    const rows=[...groups.entries()].map(([k,g])=>({k:k,n:g.n,ok:g.ok,pct:Math.round(g.ok/g.n*100)}))
+    const labs=lessonLabels([...groups.keys()]);
+    const rows=[...groups.entries()].map(([k,g])=>({k:labs[k]||k,n:g.n,ok:g.ok,pct:Math.round(g.ok/g.n*100)}))
       .sort((a,b)=>a.pct-b.pct||a.k.localeCompare(b.k));
     box.style.display='';
     box.textContent='';
@@ -3102,6 +3103,7 @@ function correctionText(){
   if(!idxs.length)return '';
   if(revFilterMode()!=='all')out.push('الفلتر: '+revFilterLabel()+' — '+cntPhrase(idxs.length,'سؤال واحد','سؤالين','أسئلة','سؤالًا'));
   const multiLesson=new Set(idxs.map(i=>String(E.qs[i].lesson||''))).size>1;
+  const lk=[...new Set(idxs.map(i=>String(E.qs[i].lesson||'')))];
   idxs.forEach(i=>{
     const q=E.qs[i];
     const ai=(E.ans&&E.ans[i]>=0)?E.ans[i]:-1;
@@ -3125,6 +3127,22 @@ function shortLesson(t){
   if(m)return 'L'+m[1];
   return head;
 }
+/* the lesson number repeats in every unit, so it cannot identify a lesson on its own */
+function lessonNo(t){
+  const m=String(t||'').match(/(?:Lesson|الدرس)\s*([0-9٠-٩]+)/);
+  return m?m[1]:'';
+}
+function lessonTopic(t){
+  const s=String(t||'');
+  const i=s.indexOf('·'), j=s.indexOf(':');
+  const k=i>0?i:(j>0?j:-1);
+  return k>0?s.slice(k+1).trim():s;
+}
+function lessonLabels(keys){
+  const out={};
+  keys.forEach(k=>{out[k]=lessonNo(k)?lessonTopic(k):k;});
+  return out;
+}
 function printExamCorrection(){
   if(!E||!E.qs||!E.qs.length)return false;
   const rec=E.result||null;
@@ -3142,15 +3160,23 @@ function printExamCorrection(){
   const idxs=revFilteredIndexes();
   if(!idxs.length)return false;
   const multiLesson=new Set(idxs.map(i=>String(E.qs[i].lesson||''))).size>1;
+  const lk=[...new Set(idxs.map(i=>String(E.qs[i].lesson||'')))];
   if(revFilterMode()!=='all'){
     const fl=document.createElement('p');fl.className='meta';fl.style.marginTop='-6px';
     fl.textContent='الفلتر: '+revFilterLabel()+' — '+cntPhrase(idxs.length,'سؤال واحد','سؤالين','أسئلة','سؤالًا');
     sheet.appendChild(fl);
   }
   if(multiLesson){
-    const lg=document.createElement('p');lg.className='meta';lg.style.marginTop='-6px';
-    lg.dir='auto';lg.style.unicodeBidi='isolate';lg.style.margin='0 0 6px';
-    lg.textContent='الدروس: '+[...new Set(idxs.map(i=>String(E.qs[i].lesson||'')))].join(' | ');
+    const lg=document.createElement('div');
+    lg.style.cssText='margin:0 0 8px;font-size:11.5px;line-height:1.75';
+    const lh=document.createElement('div');lh.style.fontWeight='700';lh.textContent='الدروس:';
+    lg.appendChild(lh);
+    const lab2=lessonLabels(lk);
+    lk.forEach((k,n)=>{
+      const d=document.createElement('div');d.dir='auto';d.style.unicodeBidi='isolate';
+      d.textContent=ar(n+1)+' · '+(lab2[k]||k);
+      lg.appendChild(d);
+    });
     sheet.appendChild(lg);
   }
   if(multiLesson){
@@ -3161,7 +3187,8 @@ function printExamCorrection(){
       const g=gp.get(k);g.n++;
       if(E.ans[i]===q.answer)g.ok++;
     });
-    const br=[...gp.entries()].map(([k,g])=>({k:k,n:g.n,ok:g.ok,pct:Math.round(g.ok/g.n*100)}))
+    const labs=lessonLabels([...gp.keys()]);
+    const br=[...gp.entries()].map(([k,g])=>({k:labs[k]||k,n:g.n,ok:g.ok,pct:Math.round(g.ok/g.n*100)}))
       .sort((a,b)=>a.pct-b.pct||a.k.localeCompare(b.k));
     const bl=document.createElement('div');
     bl.style.cssText='margin:0 0 8px;font-size:11.5px;line-height:1.7';
@@ -3208,7 +3235,7 @@ function printExamCorrection(){
       if(dirAuto){td.dir='auto';td.style.unicodeBidi='isolate';}
       td.textContent=txt;return td;};
     tr.appendChild(cell(ar(i+1)));
-    if(multiLesson)tr.appendChild(cell(shortLesson(q.lesson),true));
+    if(multiLesson)tr.appendChild(cell(ar(lk.indexOf(String(q.lesson||''))+1),true));
     tr.appendChild(cell(String(q.stem||''),true));
     const ai=(E.ans&&E.ans[i]>=0)?E.ans[i]:-1;
     tr.appendChild(cell(ai>=0?String(((q.options||[])[ai])||'—'):'—',true));
