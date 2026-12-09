@@ -1402,11 +1402,13 @@ function mistLessonList(host){
 }
 /* the lesson list, with a search box so a big notebook stays findable */
 /* the lesson list, with a search box and a sort toggle so a big notebook stays usable */
+/* the lesson list: search, sort, and the top 3 with a way to open the whole notebook */
 function mistLessonFill(box,groups){
   box.textContent='';
   const q=(window.__mistQ||'').trim().toLowerCase();
   if(!window.__mistSort)window.__mistSort=LS.get('imt_mistsort','count');
-  const sort=window.__mistSort;
+  if(!window.__mistAll)window.__mistAll=LS.get('imt_mistall','0');
+  const sort=window.__mistSort,expanded=window.__mistAll==='1';
   const head=document.createElement('div');
   head.style.cssText='font-size:11.5px;color:#a3a196;margin:0 0 1px;unicode-bidi:plaintext';
   head.textContent='غلطاتك متجمّعة في '+cntPhrase(groups.length,'درس واحد','درسين','دروس','درس')+':';
@@ -1441,7 +1443,7 @@ function mistLessonFill(box,groups){
   mistPool().forEach(qq=>{const t=ts[qq.id]||0;if(t>(newest[qq.lesson]||0))newest[qq.lesson]=t;});
   let all=groups.slice();
   if(sort==='new')all.sort((a,b)=>((newest[b[0]]||0)-(newest[a[0]]||0))||(b[1]-a[1]));
-  const shown=q?all.filter(g=>String(g[0]).toLowerCase().indexOf(q)>=0):all.slice(0,3);
+  const shown=q?all.filter(g=>String(g[0]).toLowerCase().indexOf(q)>=0):(expanded?all:all.slice(0,3));
   if(!shown.length){
     const none=document.createElement('div');
     none.id='mistNoFind';
@@ -1461,6 +1463,19 @@ function mistLessonFill(box,groups){
     row.onclick=(ev)=>{if(ev)ev.stopPropagation();startExam('mistakes:'+(l?l.key:''),l);};
     box.appendChild(row);
   });
+  if(!q&&all.length>3){
+    const more=document.createElement('button');
+    more.type='button';more.id='mistMore';
+    more.textContent=expanded?'اقصر القايمة':'شوف كل الدروس ('+ar(all.length)+')';
+    more.style.cssText='align-self:flex-start;padding:7px 11px;border-radius:999px;font-family:inherit;font-size:11.5px;cursor:pointer;border:1px solid rgba(232,200,122,.28);background:rgba(232,200,122,.06);color:#f7e7a8;unicode-bidi:plaintext';
+    more.onclick=(ev)=>{
+      ev.stopPropagation();
+      window.__mistAll=expanded?'0':'1';
+      LS.set('imt_mistall',window.__mistAll);
+      mistLessonFill(box,groups);
+    };
+    box.appendChild(more);
+  }
 }
 /* ================= retake the last failing exam ================= */
 /* The most recent exam under 70% comes back as a card, one tap to try it again. */
