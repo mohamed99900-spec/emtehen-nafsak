@@ -2332,20 +2332,22 @@ function renderResult(rec,auto){
   const chEl=$('#certHint');
   if(chEl){if(E.practice){chEl.textContent='تدريب — النتيجة دي مش بتتحسب في الشهادة ولا في محاولاتك.';chEl.style.color='var(--muted)';}else{chEl.textContent=canCert?'شهادتك جاهزة — الشهادة تُمنح من ٧٠٪ وطالع':'الشهادة تُمنح من ٧٠٪ وطالع — نتيجتك '+ar(pct)+'٪، ذاكر وحاول تاني.';chEl.style.color=canCert?'var(--ok)':'var(--warn)';}}
   /* which lesson each question came from, when the exam mixed lessons */
-  (function(){
+  window.__rbl=function(){
     const rl=$('#reviewList');if(!rl)return;
     const host=rl.parentNode,prev=rl.previousElementSibling;
     let box=$('#resByLesson');
     if(!box){box=document.createElement('div');box.id='resByLesson';}
     if(box.parentNode!==host)host.insertBefore(box,prev||rl);
     const groups=new Map();
-    E.qs.forEach((q,i)=>{
+    const _examMulti=new Set(E.qs.map(q=>String(q.lesson||''))).size>1;
+    revFilteredIndexes().forEach(i=>{
+      const q=E.qs[i];
       const k=String(q.lesson||'');
       if(!groups.has(k))groups.set(k,{n:0,ok:0});
       const g=groups.get(k);g.n++;
       if(E.ans[i]===q.answer)g.ok++;
     });
-    if(groups.size<2){box.style.display='none';box.textContent='';return;}
+    if(!_examMulti||groups.size<1){box.style.display='none';box.textContent='';return;}
     const labs=lessonLabels([...groups.keys()]);
     const rows=[...groups.entries()].map(([k,g])=>({k:labs[k]||k,n:g.n,ok:g.ok,pct:Math.round(g.ok/g.n*100)}))
       .sort((a,b)=>a.pct-b.pct||a.k.localeCompare(b.k));
@@ -2369,13 +2371,18 @@ function renderResult(rec,auto){
       card.appendChild(line);
     });
     box.appendChild(card);
-  })();
+  };
+  window.__rbl();
   const list=$('#reviewList');list.innerHTML='';list.className='rev';
+  const lksAll=[...new Set(E.qs.map(q=>String(q.lesson||'')))];
+  const examMulti=lksAll.length>1;
+  revLF='';
   const letters=['أ','ب','ج','د'];
   E.qs.forEach((q,i)=>{
     const mine=E.ans[i], ok=mine===q.answer;
     const d=document.createElement('div');
     d.className='revq'+(ok?' okq':'')+((E.flags&&E.flags[i])?' flagq':'');
+    d.dataset.lk=String(lksAll.indexOf(String(q.lesson||'')));d.classList.add('lfHit');
     d.innerHTML=`<div class="st"><span>${ar(i+1)} · ${q.section}</span><span style="color:${ok?'var(--ok)':'var(--bad)'}">${ok?'صحيحة':'خاطئة'}</span></div>
       <div class="q" dir="auto">${q.stem}</div>
       <div class="a">${ok?'':'<s>إجابتك: '+(mine>=0?letters[mine]+' — '+q.options[mine]:'لم تُجب')+'</s><br>'}
@@ -2384,10 +2391,10 @@ function renderResult(rec,auto){
   });
   const wrongN=E.ans.filter((a,i)=>a!==E.qs[i].answer).length;
   const flagN=(E.flags||[]).filter(Boolean).length;
-  if((wrongN&&wrongN<E.qs.length)||flagN){
+  if(examMulti||(wrongN&&wrongN<E.qs.length)||flagN){
     let st=document.getElementById('revStyle');
     if(!st){st=document.createElement('style');st.id='revStyle';
-      st.textContent='#reviewList.onlyWrong .revq.okq{display:none}#reviewList.onlyFlag .revq:not(.flagq){display:none}';
+      st.textContent='#reviewList.onlyWrong .revq.okq{display:none}#reviewList.onlyFlag .revq:not(.flagq){display:none}#reviewList.lfOn .revq:not(.lfHit){display:none}';
       document.head.appendChild(st);}
     const chipStyle=on=>'padding:6px 11px;border-radius:999px;font-size:12px;cursor:pointer;font-family:inherit;border:1px solid '+(on?'transparent':'rgba(232,200,122,.2)')+';'+(on?'background:linear-gradient(135deg,#f7e7a8,#c9a227);color:#231a05;':'background:rgba(255,255,255,.03);color:#f5f1e6;');
     const bar=document.createElement('div');
@@ -2413,6 +2420,27 @@ function renderResult(rec,auto){
     };
     btns.forEach(p=>{p[0].onclick=()=>paint(p[1]);bar.appendChild(p[0]);});
     paint('all');
+    if(examMulti){
+      const lset=lessonLabels(lksAll);
+      const lb=[];
+      const bAll2=document.createElement('button');
+      bAll2.type='button';bAll2.textContent='كل الدروس ('+ar(lksAll.length)+')';
+      lb.push([bAll2,'']);
+      lksAll.forEach((k,n)=>{
+        const b=document.createElement('button');
+        b.type='button';b.dir='auto';b.style.unicodeBidi='isolate';
+        b.textContent=ar(n+1)+' · '+(lset[k]||k);
+        lb.push([b,String(n)]);
+      });
+      const paintL=()=>{
+        list.classList.toggle('lfOn',revLF!=='');
+        list.querySelectorAll('.revq').forEach(r=>{r.classList.toggle('lfHit',revLF===''||r.dataset.lk===revLF);});
+        lb.forEach(p=>{p[0].style.cssText=chipStyle((p[1]===''&&revLF==='')||(p[1]!==''&&p[1]===revLF));});
+        if(window.__rbl)window.__rbl();
+      };
+      lb.forEach(p=>{p[0].onclick=()=>{revLF=p[1];paintL();};bar.appendChild(p[0]);});
+      paintL();
+    }
     list.insertBefore(bar,list.firstChild);
   }
   $('#certBtn').onclick=()=>showCert(rec);
@@ -2994,6 +3022,7 @@ function printMistCards(pool,title,sub){
   return true;
 }
 /* which questions the review list is showing right now */
+var revLF='';
 function revFilterMode(){
   const l=$('#reviewList');
   if(!l)return 'all';
@@ -3008,7 +3037,10 @@ function revFilterLabel(){
 function revFilteredIndexes(){
   if(!E||!E.qs)return [];
   const m=revFilterMode(),out=[];
+  const _lks=[...new Set(E.qs.map(q=>String(q.lesson||'')))];
+  const _want=(typeof revLF==='string'&&revLF!=='')?Number(revLF):-1;
   E.qs.forEach((q,i)=>{
+    if(_want>=0&&_lks.indexOf(String(q.lesson||''))!==_want)return;
     const ok=E.ans[i]===q.answer;
     if(m==='wrong'&&ok)return;
     if(m==='flag'&&!(E.flags&&E.flags[i]))return;
@@ -3028,19 +3060,19 @@ function correctionText(){
   const idxs=revFilteredIndexes();
   if(!idxs.length)return '';
   if(revFilterMode()!=='all')out.push('الفلتر: '+revFilterLabel()+' — '+cntPhrase(idxs.length,'سؤال واحد','سؤالين','أسئلة','سؤالًا'));
-  if(new Set(idxs.map(i=>String(E.qs[i].lesson||''))).size>1){
+  if(new Set(E.qs.map(q=>String(q.lesson||''))).size>1){
     const lk2=[...new Set(idxs.map(i=>String(E.qs[i].lesson||'')))];
     const lab2=lessonLabels(lk2);
     out.push('');
     out.push('الدروس:');
     lk2.forEach((k,n)=>out.push('\u2066'+ar(n+1)+' · '+(lab2[k]||k)+'\u2069'));
     const gp2=new Map();
-    E.qs.forEach((q,i)=>{const k=String(q.lesson||'');if(!gp2.has(k))gp2.set(k,{n:0,ok:0});const g=gp2.get(k);g.n++;if(E.ans&&E.ans[i]===q.answer)g.ok++;});
+    idxs.forEach(i=>{const q=E.qs[i];const k=String(q.lesson||'');if(!gp2.has(k))gp2.set(k,{n:0,ok:0});const g=gp2.get(k);g.n++;if(E.ans&&E.ans[i]===q.answer)g.ok++;});
     const br2=[...gp2.entries()].map(([k,g])=>({k:lab2[k]||k,n:g.n,ok:g.ok,pct:Math.round(g.ok/g.n*100)})).sort((a,b)=>a.pct-b.pct||a.k.localeCompare(b.k));
     out.push('نتيجتك في كل درس:');
     br2.forEach(r=>out.push('\u2066'+r.k+' — '+ar(r.ok)+' من '+ar(r.n)+' · '+ar(r.pct)+'٪'+'\u2069'));
   }
-  const multiLesson=new Set(idxs.map(i=>String(E.qs[i].lesson||''))).size>1;
+  const multiLesson=new Set(E.qs.map(q=>String(q.lesson||''))).size>1;
   const lk=[...new Set(idxs.map(i=>String(E.qs[i].lesson||'')))];
   idxs.forEach(i=>{
     const q=E.qs[i];
@@ -3097,7 +3129,7 @@ function printExamCorrection(){
   sheet.appendChild(meta);
   const idxs=revFilteredIndexes();
   if(!idxs.length)return false;
-  const multiLesson=new Set(idxs.map(i=>String(E.qs[i].lesson||''))).size>1;
+  const multiLesson=new Set(E.qs.map(q=>String(q.lesson||''))).size>1;
   const lk=[...new Set(idxs.map(i=>String(E.qs[i].lesson||'')))];
   if(revFilterMode()!=='all'){
     const fl=document.createElement('p');fl.className='meta';fl.style.marginTop='-6px';
@@ -3119,7 +3151,8 @@ function printExamCorrection(){
   }
   if(multiLesson){
     const gp=new Map();
-    E.qs.forEach((q,i)=>{
+    idxs.forEach(i=>{
+      const q=E.qs[i];
       const k=String(q.lesson||'');
       if(!gp.has(k))gp.set(k,{n:0,ok:0});
       const g=gp.get(k);g.n++;
