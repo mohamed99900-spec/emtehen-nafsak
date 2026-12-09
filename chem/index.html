@@ -2406,6 +2406,18 @@ function renderResult(rec,auto){
       pb.onclick=()=>printMistCards(ml2,'بطاقات أخطاء الدرس',l2.title);
     }else pb.style.display='none';
   }
+  /* the whole exam as a correction sheet: every question, your answer, the right one */
+  let pc=$('#printExamCorrection');
+  if(!pc&&$('#revBtn')&&$('#revBtn').parentNode){
+    pc=document.createElement('button');
+    pc.type='button';pc.className='btn ghost';pc.id='printExamCorrection';
+    pc.onclick=()=>printExamCorrection();
+    $('#revBtn').parentNode.appendChild(pc);
+  }
+  if(pc){
+    if(E&&E.qs&&E.qs.length){pc.style.display='';pc.textContent='اطبع تصحيح الامتحان';}
+    else pc.style.display='none';
+  }
 }
 $('#resHome').onclick=()=>{renderHome();go('home');};
 
@@ -2915,6 +2927,50 @@ function printMistCards(pool,title,sub){
   sheet.appendChild(wrap);
   window.print();
   return true;
+}
+function printExamCorrection(){
+  if(!E||!E.qs||!E.qs.length)return false;
+  const rec=E.result||null;
+  const score=rec?rec.score:E.ans.filter((a,i)=>a===E.qs[i].answer).length;
+  const total=rec?rec.total:E.qs.length;
+  const sheet=printSheetNode();sheet.textContent='';
+  const h=document.createElement('h1');h.textContent='تصحيح الامتحان';sheet.appendChild(h);
+  const sb=document.createElement('div');
+  sb.dir='auto';sb.style.cssText='font-size:12.5px;color:#333;margin:0 0 8px;unicode-bidi:isolate';
+  sb.textContent=E.title||'';sheet.appendChild(sb);
+  const meta=document.createElement('p');meta.className='meta';
+  meta.textContent=(S.name||'الطالب').trim()+' · '+subLabelNow()+' · '+ARDATE(Date.now())+' · '+
+    ar(score)+' من '+ar(total)+' · '+ar(total?Math.round(score/total*100):0)+'٪';
+  sheet.appendChild(meta);
+  const tbl=document.createElement('table');
+  const th=document.createElement('thead');const thr=document.createElement('tr');
+  ['#','السؤال','إجابتك','الإجابة الصحيحة',''].forEach((t,i)=>{
+    const c=document.createElement('th');c.textContent=t;
+    if(i===0)c.style.width='30px';
+    if(i===4)c.style.width='30px';
+    thr.appendChild(c);
+  });
+  th.appendChild(thr);tbl.appendChild(th);
+  const tb=document.createElement('tbody');
+  E.qs.forEach((q,i)=>{
+    const tr=document.createElement('tr');
+    tr.style.breakInside='avoid';tr.style.pageBreakInside='avoid';
+    const ok=E.ans[i]===q.answer;
+    const cell=(txt,dirAuto)=>{const td=document.createElement('td');
+      if(dirAuto){td.dir='auto';td.style.unicodeBidi='isolate';}
+      td.textContent=txt;return td;};
+    tr.appendChild(cell(ar(i+1)));
+    tr.appendChild(cell(String(q.stem||''),true));
+    const ai=(E.ans&&E.ans[i]>=0)?E.ans[i]:-1;
+    tr.appendChild(cell(ai>=0?String(((q.options||[])[ai])||'—'):'—',true));
+    tr.appendChild(cell(String(((q.options||[])[q.answer])||'—'),true));
+    const v=document.createElement('td');
+    v.textContent=ok?'✓':'✗';v.style.color=ok?'#0a6b2f':'#b00020';v.style.fontWeight='700';
+    tr.appendChild(v);
+    tb.appendChild(tr);
+  });
+  tbl.appendChild(tb);sheet.appendChild(tbl);
+  window.print();return true;
 }
 function printTodayCards(){return printMistCards(todayMistPool(),'بطاقات غلطات النهاردة');}
 function printHardCards(){return printMistCards(hardMistPool(),'بطاقات أصعب الأسئلة');}
