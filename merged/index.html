@@ -2046,9 +2046,17 @@ function openLesson(key){
   $('#reviewInfo').textContent=`${ar(n)} سؤالًا مع الإجابة الصحيحة`;
   $('#reviewBtn').onclick=()=>startExam('review:'+key,l,true);
   const mc=$('#mistCopy');
+  /* the lesson's own mistakes as a cut-out card sheet, through the shared printer */
+  let mp=$('#mistPrintLesson');
+  if(!mp&&mc&&mc.parentNode){
+    mp=document.createElement('div');
+    mp.className='extile';mp.id='mistPrintLesson';
+    mp.innerHTML='<div class="en">اطبع بطاقات الدرس</div><div class="em">كروت للقص من أخطاء الدرس</div>';
+    mc.parentNode.insertBefore(mp,mc.nextSibling);
+  }
   if(mc){
     const ml=mistPool().filter(x=>x.lesson===l.title);
-    if(!ml.length){mc.style.display='none';}
+    if(!ml.length){mc.style.display='none';if(mp)mp.style.display='none';}
     else{
       mc.style.display='';
       const mi=$('#mistCopyInfo');
@@ -2059,6 +2067,16 @@ function openLesson(key){
         const flash=m=>{en.textContent=m;setTimeout(()=>{if(en)en.textContent=t0;},1800);};
         copyText(copyLessonMistakes(l,ml),()=>flash('اتنسخ ✓'),()=>flash('النسخ مش متاح'));
       };
+      if(mp){
+        mp.style.display='';
+        const em=mp.querySelector('.em');
+        if(em)em.textContent=cntPhrase(ml.length,'سؤال واحد','سؤالين','أسئلة','سؤالًا')+' للطباعة';
+        mp.onclick=()=>{
+          if(printMistCards(ml,'بطاقات أخطاء الدرس',l.title))return;
+          const t0=em?em.textContent:'';
+          if(em){em.textContent='مفيش أخطاء تطبع';setTimeout(()=>{if(em)em.textContent=t0;},1800);}
+        };
+      }
     }
   }
 
@@ -2884,11 +2902,16 @@ function printMistakes(){
 }
 /* today's mistakes as cut-out flashcards on paper: question first, the answer under it.
    Every line is its own isolated run so English and Arabic each keep their own direction. */
-function printMistCards(pool,title){
+function printMistCards(pool,title,sub){
   if(!pool||!pool.length)return false;
   const sheet=printSheetNode();
   sheet.textContent='';
   const h=document.createElement('h1');h.textContent=title;sheet.appendChild(h);
+  if(sub){
+    const sb=document.createElement('div');
+    sb.dir='auto';sb.style.cssText='font-size:12.5px;color:#333;margin:0 0 8px;unicode-bidi:isolate';
+    sb.textContent=sub;sheet.appendChild(sb);
+  }
   const meta=document.createElement('p');meta.className='meta';
   meta.textContent=(S.name||'الطالب').trim()+' · '+subLabelNow()+' · '+ARDATE(Date.now())+' · '+
     cntPhrase(pool.length,'بطاقة واحدة','بطاقتين','بطاقات','بطاقة');
