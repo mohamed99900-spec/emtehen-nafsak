@@ -3153,6 +3153,27 @@ function printExamCorrection(){
     lg.textContent='الدروس: '+[...new Set(idxs.map(i=>String(E.qs[i].lesson||'')))].join(' | ');
     sheet.appendChild(lg);
   }
+  if(multiLesson){
+    const gp=new Map();
+    E.qs.forEach((q,i)=>{
+      const k=String(q.lesson||'');
+      if(!gp.has(k))gp.set(k,{n:0,ok:0});
+      const g=gp.get(k);g.n++;
+      if(E.ans[i]===q.answer)g.ok++;
+    });
+    const br=[...gp.entries()].map(([k,g])=>({k:k,n:g.n,ok:g.ok,pct:Math.round(g.ok/g.n*100)}))
+      .sort((a,b)=>a.pct-b.pct||a.k.localeCompare(b.k));
+    const bl=document.createElement('div');
+    bl.style.cssText='margin:0 0 8px;font-size:11.5px;line-height:1.7';
+    const bt=document.createElement('div');bt.style.fontWeight='700';bt.textContent='نتيجتك في كل درس';
+    bl.appendChild(bt);
+    br.forEach(r=>{
+      const d=document.createElement('div');d.dir='auto';d.style.unicodeBidi='isolate';
+      d.textContent=r.k+' — '+ar(r.ok)+' من '+ar(r.n)+' · '+ar(r.pct)+'٪';
+      bl.appendChild(d);
+    });
+    sheet.appendChild(bl);
+  }
   const tbl=document.createElement('table');
   tbl.style.tableLayout='fixed';tbl.style.width='100%';
   const cg=document.createElement('colgroup');
