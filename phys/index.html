@@ -2483,11 +2483,19 @@ function renderResult(rec,auto){
       const paintL=()=>{
         list.classList.toggle('lfOn',revLF!=='');
         list.querySelectorAll('.revq').forEach(r=>{r.classList.toggle('lfHit',revLF===''||r.dataset.lk===revLF);});
-        lb.forEach(p=>{p[0].style.cssText=chipStyle((p[1]===''&&revLF==='')||(p[1]!==''&&p[1]===revLF));});
+        lb.forEach(p=>{p[0].style.cssText=chipStyle((p[1]===''&&revLF==='')||(p[1]!==''&&p[1]===revLF))+';width:100%;box-sizing:border-box;text-align:right;unicode-bidi:isolate;';});
         updSum();
         if(window.__rbl)window.__rbl();
       };
-      lb.forEach(p=>{p[0].onclick=()=>{revLF=p[1];paintL();};bar.appendChild(p[0]);});
+      let lbar=document.getElementById('revLessonBar');
+      if(lbar)lbar.remove();
+      lbar=document.createElement('div');lbar.id='revLessonBar';
+      lbar.style.cssText='flex:0 0 100%;width:100%;grid-column:1/-1;display:grid;grid-template-columns:1fr;gap:7px;margin:8px 0 2px;direction:rtl';
+      const llab=document.createElement('div');llab.textContent='الدرس';
+      llab.style.cssText='font-size:11px;color:var(--muted);margin:0 2px -2px';
+      lbar.appendChild(llab);
+      bar.appendChild(lbar);
+      lb.forEach(p=>{p[0].onclick=()=>{revLF=p[1];paintL();};lbar.appendChild(p[0]);});
       paintL();
     }
     list.insertBefore(bar,list.firstChild);updSum();
