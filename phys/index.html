@@ -1629,6 +1629,12 @@ function renderHome(){
       ub.textContent='امتحان أخطاء الوحدة ('+ar(um.length)+')';
       ub.onclick=(ev)=>{ev.stopPropagation();startExam('uerr:'+u.title);};
       div.insertBefore(ub,div.querySelector('.lessons'));
+      const up=document.createElement('button');
+      up.type='button';up.className='uerrPrint';
+      up.style.cssText='margin:0 14px 10px 4px;padding:6px 11px;border-radius:999px;font-size:12px;cursor:pointer;font-family:inherit;border:1px solid rgba(232,200,122,.45);background:rgba(232,200,122,.10);color:#f7e7a8';
+      up.textContent='اطبع بطاقات الوحدة';
+      up.onclick=(ev)=>{ev.stopPropagation();printMistCards(um,'بطاقات أخطاء الوحدة',u.title);};
+      div.insertBefore(up,div.querySelector('.lessons'));
     }
     const box=div.querySelector('.lessons');
     orderLessonsByWeak(vis).forEach(l=>{
