@@ -2423,6 +2423,7 @@ function renderResult(rec,auto){
       }
       const tx=revFilterSummary();
       sm.textContent=tx;sm.style.display=tx?'':'none';
+      revMistSync();
     }
     const paint=mode=>{
       list.classList.toggle('onlyWrong',mode==='wrong');
@@ -3079,6 +3080,30 @@ function revFilterSummary(){
   if(m==='wrong')what=(what?what+' · ':'')+'غلطي بس';
   if(m==='flag')what=(what?what+' · ':'')+'علّمتها';
   return 'الفلتر: '+what+' — '+cntPhrase(idxs.length,'سؤال واحد','سؤالين','أسئلة','سؤالًا')+' · '+ar(okN)+' صح · '+ar(badN)+' غلط (الدرجة فوق للامتحان كله)';
+}
+/* with a lesson chip active, offer the student that lesson's own mistakes as an exam */
+function revMistSync(){
+  const bar=document.getElementById('revBar');
+  if(!bar||!bar.parentNode)return;
+  let b=document.getElementById('revMistLesson');
+  const lkOn=(typeof revLF==='string'&&revLF!=='');
+  if(!lkOn){if(b)b.style.display='none';return;}
+  const lks=[...new Set(E.qs.map(q=>String(q.lesson||'')))];
+  const title=lks[Number(revLF)]||'';
+  const l=LESSONS.find(x=>x.title===title);
+  const pool=l?mistPool().filter(q=>q.lesson===l.title):[];
+  const n=Math.min(examSize(),pool.length);
+  if(!n){if(b)b.style.display='none';return;}
+  if(!b){
+    b=document.createElement('button');b.type='button';b.id='revMistLesson';
+    b.style.cssText='grid-column:1/-1;justify-self:start;padding:8px 13px;border-radius:999px;font-size:12.5px;cursor:pointer;font-family:inherit;border:1px solid rgba(232,200,122,.35);background:rgba(255,255,255,.03);color:#f5f1e6;margin:0 0 8px';
+    const sum=document.getElementById('revSum');
+    const anchor=(sum&&sum.parentNode)?sum:bar;
+    anchor.parentNode.insertBefore(b,anchor.nextSibling);
+  }
+  b.style.display='';
+  b.textContent='امتحن أخطائي في الدرس ده ('+ar(n)+')';
+  b.onclick=()=>{if(l)startExam('mistakes:'+l.key,l);};
 }
 /* the correction sheet as plain text: same numbers as the printed sheet */
 function correctionText(){
