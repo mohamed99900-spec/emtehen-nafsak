@@ -3427,14 +3427,22 @@ function renderHist(){
     list.innerHTML='<div class="empty">لم تؤدِّ أي امتحان بعد.<br>ابدأ بامتحان من درس في الرئيسية.</div>';
     return;
   }
-  ctl.innerHTML='<input id="histQ" type="search" dir="auto" placeholder="دوّر باسم الدرس أو الامتحان" autocomplete="off" spellcheck="false" '+
-    'style="width:100%;box-sizing:border-box;padding:11px 13px;border-radius:13px;border:1px solid rgba(232,200,122,.18);background:rgba(255,255,255,.03);color:#f5f1e6;font-family:inherit;font-size:13px">'+
+  ctl.innerHTML='<div style="position:relative">'+
+    '<input id="histQ" type="search" dir="auto" placeholder="دوّر باسم الدرس أو الامتحان" autocomplete="off" spellcheck="false" '+
+    'style="width:100%;box-sizing:border-box;padding:11px 13px;padding-left:40px;border-radius:13px;border:1px solid rgba(232,200,122,.18);background:rgba(255,255,255,.03);color:#f5f1e6;font-family:inherit;font-size:13px">'+
+    '<button id="histQx" type="button" aria-label="امسح البحث" style="display:none;position:absolute;top:50%;transform:translateY(-50%);left:8px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:#cfc9bb;font-size:13px;line-height:1;align-items:center;justify-content:center;padding:0;cursor:pointer">✕</button>'+
+    '</div>'+
     '<div id="histChips" style="display:flex;gap:8px;flex-wrap:wrap"></div>'+
     '<div id="histRange" style="display:flex;gap:8px;flex-wrap:wrap"></div>'+
     '<div id="histKind" style="display:flex;gap:8px;flex-wrap:wrap"></div>'+
     '<div id="histLesson" style="display:flex;gap:8px;flex-wrap:wrap"></div>';
   const qEl=$('#histQ');qEl.value=HIST_Q;
-  qEl.oninput=()=>{HIST_Q=qEl.value;renderHistRows();};
+  if(!document.getElementById('histQxStyle')){const _st=document.createElement('style');_st.id='histQxStyle';_st.textContent='#histQ::-webkit-search-cancel-button{-webkit-appearance:none;display:none}';document.head.appendChild(_st);}
+  const qx=$('#histQx');
+  const syncQx=()=>{if(qx)qx.style.display=(qEl.value&&qEl.value.trim())?'flex':'none';};
+  qEl.oninput=()=>{HIST_Q=qEl.value;syncQx();renderHistRows();};
+  if(qx)qx.onclick=()=>{qEl.value='';HIST_Q='';syncQx();renderHistRows();qEl.focus();};
+  syncQx();
   const cb=$('#histChips');
   [['new','الأحدث'],['hi','الأعلى نتيجة'],['lo','الأقل نتيجة']].forEach(c=>{
     const b=document.createElement('button');b.type='button';b.textContent=c[1];

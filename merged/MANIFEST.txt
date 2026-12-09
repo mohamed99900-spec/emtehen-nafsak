@@ -1,10 +1,10 @@
 ./.assetsignore                                   108  7e8ef3dfbca885fd
-./LIVE_SHA256                                      65  e34800d589299ddd
-./README.md                                     50516  055574ba38c865ac
+./LIVE_SHA256                                      65  c168327e7b9b83bf
+./README.md                                     50815  de66c93e01a5a704
 ./app.css                                      243205  cea5b12c56a3a646
-./app.js                                       172580  e10e18cd0bbc50c6
+./app.js                                       173473  fa56ae63d30dd497
 ./build.py                                       1487  ee35b9c4e490d057
-./index.html                                  2590198  18763daf627337ac
+./index.html                                  2591091  335770e28f3356fd
 ./index.template.html                          288747  b13de3985e886ce6
 ./wrangler.toml                                   313  91bb033a4acbb4fb
 ./data/bank.ac.json                            133457  44948390bf3c966d
