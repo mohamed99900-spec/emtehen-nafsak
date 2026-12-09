@@ -674,7 +674,7 @@ function wireWeekShare(){
       }catch(e){}
       manual();
     };
-    try{if(navigator.share){navigator.share({text:txt}).catch(()=>copy());return;}}catch(e){}
+    try{if(navigator.share){navigator.share({text:txt}).catch(e=>{if(e&&e.name==='AbortError')return;copy();});return;}}catch(e){}
     copy();
   };
 }
@@ -1379,7 +1379,7 @@ function renderHome(){
           }catch(e){}
           manual();
         };
-        try{if(navigator.share){navigator.share({text:txt}).catch(()=>copy());return;}}catch(e){}
+        try{if(navigator.share){navigator.share({text:txt}).catch(e=>{if(e&&e.name==='AbortError')return;copy();});return;}}catch(e){}
         copy();
       };
       if(barM)barM.appendChild(sbtn);
@@ -2094,7 +2094,7 @@ function renderResult(rec,auto){
       const txt=correctionText();
       if(!txt){flash('مفيش أسئلة تحت الفلتر');return;}
       const copy=()=>copyText(txt,()=>flash('اتنسخ ✓'),()=>flash('النسخ مش متاح'));
-      try{if(navigator.share){navigator.share({text:txt}).catch(copy);return;}}catch(e){}
+      try{if(navigator.share){navigator.share({text:txt}).catch(e=>{if(e&&e.name==='AbortError')return;copy();});return;}}catch(e){}
       copy();
     };
     pc.parentNode.insertBefore(ps,pc.nextSibling);
@@ -2410,7 +2410,7 @@ function shareResult(rec){
   const txt=shareText(rec);
   if(!txt)return;
   try{
-    if(navigator.share){navigator.share({text:txt}).catch(()=>shareCopy(txt));return;}
+    if(navigator.share){navigator.share({text:txt}).catch(e=>{if(e&&e.name==='AbortError')return;shareCopy(txt);});return;}
   }catch(e){}
   shareCopy(txt);
 }
