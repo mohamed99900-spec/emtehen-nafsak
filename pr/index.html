@@ -2892,11 +2892,11 @@ function printMistCards(pool,title,sub){
     st.style.cssText='font-weight:700;unicode-bidi:isolate';
     st.dir='auto';
     /* the blanks get their own LTR island so they never jump to the wrong end of the line */
-    String(q.stem||'').split(/(_{2,})/).forEach(part=>{
+    String(q.stem||'').split(/(_{2,}[.?!:;،؛]?)/).forEach(part=>{
       if(!part)return;
-      if(/^_{2,}$/.test(part)){
+      if(/^_{2,}/.test(part)){
         const b=document.createElement('span');
-        b.dir='ltr';b.style.unicodeBidi='isolate';
+        b.dir='ltr';b.style.unicodeBidi='isolate';b.style.whiteSpace='nowrap';
         b.textContent=part;st.appendChild(b);
       }else{
         st.appendChild(document.createTextNode(part));
