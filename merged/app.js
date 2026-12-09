@@ -2737,9 +2737,9 @@ function revFilterSummary(){
     const k=lks[Number(revLF)];
     if(k!==undefined)what='درس '+String(lessonLabels([k])[k]||k);
   }
-  if(m==='wrong')what=(what?what+' · ':'')+'غلطي بس';
-  if(m==='flag')what=(what?what+' · ':'')+'علّمتها';
-  return 'الفلتر: '+what+' — '+cntPhrase(idxs.length,'سؤال واحد','سؤالين','أسئلة','سؤالًا')+' · '+ar(okN)+' صح · '+ar(badN)+' غلط (الدرجة فوق للامتحان كله)';
+  if(m==='wrong')what=(what?what+'، ':'')+'غلطي بس';
+  if(m==='flag')what=(what?what+'، ':'')+'علّمتها';
+  return 'الفلتر: '+what+' — '+cntPhrase(idxs.length,'سؤال واحد','سؤالين','أسئلة','سؤالًا')+'، منهم '+ar(okN)+' صح و'+ar(badN)+' غلط (الدرجة فوق للامتحان كله)';
 }
 /* with a lesson chip active, offer the student that lesson's own mistakes as an exam */
 function revMistSync(){
