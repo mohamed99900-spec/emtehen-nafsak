@@ -1473,26 +1473,47 @@ function mistLessonList(host){
   mistLessonFill(box,groups);
 }
 /* the lesson list, with a search box so a big notebook stays findable */
+/* the lesson list, with a search box and a sort toggle so a big notebook stays usable */
 function mistLessonFill(box,groups){
   box.textContent='';
   const q=(window.__mistQ||'').trim().toLowerCase();
+  if(!window.__mistSort)window.__mistSort=LS.get('imt_mistsort','count');
+  const sort=window.__mistSort;
   const head=document.createElement('div');
   head.style.cssText='font-size:11.5px;color:#a3a196;margin:0 0 1px;unicode-bidi:plaintext';
   head.textContent='غلطاتك متجمّعة في '+cntPhrase(groups.length,'درس واحد','درسين','دروس','درس')+':';
   box.appendChild(head);
+  const line=document.createElement('div');
+  line.style.cssText='display:flex;gap:8px;align-items:center';
   const inp=document.createElement('input');
   inp.type='search';inp.id='mistFind';
   inp.placeholder='دوّر على درس في دفتر الأخطاء';
   inp.value=window.__mistQ||'';
-  inp.style.cssText='width:100%;box-sizing:border-box;padding:8px 11px;border-radius:10px;font-family:inherit;font-size:12.5px;border:1px solid rgba(232,200,122,.22);background:rgba(255,255,255,.04);color:#f5f1e6;unicode-bidi:plaintext';
+  inp.style.cssText='flex:1;min-width:0;box-sizing:border-box;padding:8px 11px;border-radius:10px;font-family:inherit;font-size:12.5px;border:1px solid rgba(232,200,122,.22);background:rgba(255,255,255,.04);color:#f5f1e6;unicode-bidi:plaintext';
   inp.oninput=()=>{
     window.__mistQ=inp.value;
     mistLessonFill(box,groups);
     const el=document.getElementById('mistFind');
     if(el){el.focus();try{el.setSelectionRange(el.value.length,el.value.length);}catch(e){}}
   };
-  box.appendChild(inp);
-  const shown=q?groups.filter(g=>String(g[0]).toLowerCase().indexOf(q)>=0):groups.slice(0,3);
+  const sbtn=document.createElement('button');
+  sbtn.type='button';sbtn.id='mistSort';
+  sbtn.textContent=sort==='new'?'الأحدث':'الأكتر غلطات';
+  sbtn.title='بدّل ترتيب دروس دفتر الأخطاء';
+  sbtn.style.cssText='flex:none;padding:8px 10px;border-radius:10px;font-family:inherit;font-size:11.5px;cursor:pointer;border:1px solid rgba(232,200,122,.3);background:rgba(232,200,122,.10);color:#f7e7a8;unicode-bidi:plaintext';
+  sbtn.onclick=(ev)=>{
+    ev.stopPropagation();
+    window.__mistSort=(sort==='new')?'count':'new';
+    LS.set('imt_mistsort',window.__mistSort);
+    mistLessonFill(box,groups);
+  };
+  line.appendChild(inp);line.appendChild(sbtn);
+  box.appendChild(line);
+  const ts=mistTsAll(),newest={};
+  mistPool().forEach(qq=>{const t=ts[qq.id]||0;if(t>(newest[qq.lesson]||0))newest[qq.lesson]=t;});
+  let all=groups.slice();
+  if(sort==='new')all.sort((a,b)=>((newest[b[0]]||0)-(newest[a[0]]||0))||(b[1]-a[1]));
+  const shown=q?all.filter(g=>String(g[0]).toLowerCase().indexOf(q)>=0):all.slice(0,3);
   if(!shown.length){
     const none=document.createElement('div');
     none.id='mistNoFind';
