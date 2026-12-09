@@ -2151,7 +2151,7 @@ function shareResult(rec){
 }
 /* ================= history ================= */
 /* The results log: search by lesson name, and order it by newest or by score. */
-let HIST_Q='',HIST_SORT=(LS.get('imt_hsort','new')||'new'),HIST_RANGE=(LS.get('imt_hrange','all')||'all');
+let HIST_Q='',HIST_SORT=(LS.get('imt_hsort','new')||'new'),HIST_RANGE=(LS.get('imt_hrange','all')||'all'),HIST_KIND=(LS.get('imt_hkind','all')||'all');
 /* نوع الامتحان من المفتاح الحقيقي المسجّل في المحاولة: مفيش تخمين — ولو المفتاح مش معروف مفيش لافتة */
 function examKind(r){
   const k=String((r&&r.key)||'');
@@ -2177,6 +2177,17 @@ function kindChip(r){
   if(!k)return '';
   return '<span style="display:inline-block;margin-inline-start:6px;padding:1px 7px;border-radius:999px;font-size:10.5px;font-weight:700;color:#e8c87a;border:1px solid rgba(232,200,122,.3);background:rgba(232,200,122,.08);unicode-bidi:plaintext;vertical-align:middle">'+k+'</span>';
 }
+/* مجموعة النوع للفلتر: من نفس المفتاح الحقيقي، وأي مفتاح مش معروف مالوش مجموعة */
+function kindGroup(r){
+  const k=String((r&&r.key)||'');
+  if(!k)return '';
+  if(k.indexOf('lesson:')===0)return 'lesson';
+  if(k.indexOf('unit:')===0)return 'unit';
+  if(k==='final'||k==='prefinal')return 'final';
+  if(k==='quick')return 'quick';
+  if(k==='mistakes'||k.indexOf('mistakes:')===0||k==='todaymist'||k==='oldmist'||k==='hardmist'||k.indexOf('uerr:')===0)return 'mist';
+  return '';
+}
 function histRows(){
   let rows=S.attempts.slice();
   const q=HIST_Q.trim();
@@ -2185,6 +2196,7 @@ function histRows(){
     const cut=Date.now()-(HIST_RANGE==='7'?7:30)*86400000;
     rows=rows.filter(r=>r&&r.date&&r.date>=cut);
   }
+  if(HIST_KIND!=='all')rows=rows.filter(r=>kindGroup(r)===HIST_KIND);
   if(HIST_SORT==='hi')rows.sort((a,b)=>pctOf(b)-pctOf(a)||b.date-a.date);
   else if(HIST_SORT==='lo')rows.sort((a,b)=>pctOf(a)-pctOf(b)||b.date-a.date);
   else rows.sort((a,b)=>b.date-a.date);
@@ -2200,7 +2212,8 @@ function renderHistRows(){
   list.innerHTML='';
   const rows=histRows();
   if(!rows.length){
-    list.innerHTML=HIST_RANGE==='all'?'<div class="empty">مفيش نتايج بالاسم ده.<br>جرّب كلمة تانية.</div>':'<div class="empty">مفيش نتائج في الفترة دي.<br>جرّب «الكل».</div>';
+    if(HIST_KIND!=='all')list.innerHTML='<div class="empty">مفيش نتايج من النوع ده.<br>جرّب «الكل».</div>';
+    else list.innerHTML=HIST_RANGE==='all'?'<div class="empty">مفيش نتايج بالاسم ده.<br>جرّب كلمة تانية.</div>':'<div class="empty">مفيش نتائج في الفترة دي.<br>جرّب «الكل».</div>';
     return;
   }
   rows.forEach(r=>{
@@ -2325,7 +2338,8 @@ function renderHist(){
   ctl.innerHTML='<input id="histQ" type="search" dir="auto" placeholder="دوّر باسم الدرس أو الامتحان" autocomplete="off" spellcheck="false" '+
     'style="width:100%;box-sizing:border-box;padding:11px 13px;border-radius:13px;border:1px solid rgba(232,200,122,.18);background:rgba(255,255,255,.03);color:#f5f1e6;font-family:inherit;font-size:13px">'+
     '<div id="histChips" style="display:flex;gap:8px;flex-wrap:wrap"></div>'+
-    '<div id="histRange" style="display:flex;gap:8px;flex-wrap:wrap"></div>';
+    '<div id="histRange" style="display:flex;gap:8px;flex-wrap:wrap"></div>'+
+    '<div id="histKind" style="display:flex;gap:8px;flex-wrap:wrap"></div>';
   const qEl=$('#histQ');qEl.value=HIST_Q;
   qEl.oninput=()=>{HIST_Q=qEl.value;renderHistRows();};
   const cb=$('#histChips');
@@ -2347,6 +2361,18 @@ function renderHist(){
       rb.appendChild(b);
     });
   }
+  const kb=$('#histKind');
+  if(kb){
+    const nk=g=>S.attempts.filter(r=>r&&kindGroup(r)===g).length;
+    [['all','الكل',S.attempts.length],['lesson','دروس',nk('lesson')],['unit','وحدات',nk('unit')],
+     ['final','شامل',nk('final')],['mist','أخطاء',nk('mist')],['quick','تحدي',nk('quick')]].forEach(c=>{
+      const b=document.createElement('button');b.type='button';
+      b.textContent=c[1]+' ('+ar(c[2])+')';
+      b.style.cssText=histChipStyle(c[0]===HIST_KIND);
+      b.onclick=()=>{HIST_KIND=c[0];LS.set('imt_hkind',c[0]);renderHist();};
+      kb.appendChild(b);
+    });
+  }
   const clr=document.createElement('button');
   clr.type='button';clr.id='histClear';clr.textContent='امسح كل النتائج';
   clr.style.cssText='align-self:flex-start;margin-top:4px;padding:7px 12px;border-radius:999px;font-size:12px;cursor:pointer;font-family:inherit;border:1px solid rgba(255,120,120,.35);background:rgba(255,90,90,.06);color:#ff9a9a';
@@ -2362,7 +2388,7 @@ function renderHist(){
   clr.style.alignSelf='auto';clr.style.marginTop='0';
   ctl.appendChild(bar);bar.appendChild(clr);
   const exp=document.createElement('button');
-  exp.type='button';exp.id='histCsv';exp.textContent='تصدير CSV';exp.title='بيصدّر اللي ظاهر بعد البحث وفلتر الفترة';
+  exp.type='button';exp.id='histCsv';exp.textContent='تصدير CSV';exp.title='بيصدّر اللي ظاهر بعد البحث وفلتر الفترة والنوع';
   exp.style.cssText='padding:7px 12px;border-radius:999px;font-size:12px;cursor:pointer;font-family:inherit;border:1px solid rgba(232,200,122,.45);background:rgba(232,200,122,.10);color:#f7e7a8;unicode-bidi:plaintext';
   const flash=msg=>{if(!exp._t0)exp._t0=exp.textContent;exp.textContent=msg;clearTimeout(exp._t);exp._t=setTimeout(()=>{exp.textContent=exp._t0;},2200);};
   const copyTxt=t=>{
