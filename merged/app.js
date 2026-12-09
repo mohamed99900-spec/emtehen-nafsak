@@ -111,6 +111,14 @@ function mistAgeLine(){
   if(d===null)return '';
   return '<p style="margin:0 14px 10px;font-size:11.5px;color:#e8c87a;unicode-bidi:plaintext">أقدم غلطة لسه في الدفتر: من '+cntPhrase(d,'يوم واحد','يومين','أيام','يوم')+'</p>';
 }
+/* how many units the notebook's questions really sit in, from the notebook itself */
+function mistUnitLine(){
+  const pool=mistPool();
+  if(!pool.length)return '';
+  const n=UNITS.filter(u=>u.lessons.some(l=>pool.some(q=>q.lesson===l.title))).length;
+  if(!n)return '';
+  return '<p style="margin:0 14px 10px;font-size:11.5px;color:#a3a196;unicode-bidi:plaintext">أخطاء في <b style="color:#e8c87a">'+cntPhrase(n,'وحدة واحدة','وحدتين','وحدات','وحدة')+'</b></p>';
+}
 /* questions still in the notebook that have been sitting there for more than two weeks */
 function oldMistPool(){
   const m=mistAll(),ts=mistTsAll(),cut=Date.now()-14*86400000;
@@ -1236,7 +1244,7 @@ function renderHome(){
     else{
       mc.innerHTML=`<div class="card unit open"><div class="head" id="mistGo"><div class="dot"></div>
         <div class="t"><h3>أخطائي</h3><p>${ar(mn)} سؤالًا غلطت فيه${mb!==null?' · أفضل نتيجة '+ar(mb)+'٪':''}</p></div>
-        <div class="badge">${mb!==null?ar(mb)+'٪':'ذاكرها'}</div></div>`+mistAgeLine()+
+        <div class="badge">${mb!==null?ar(mb)+'٪':'ذاكرها'}</div></div>`+mistAgeLine()+mistUnitLine()+
         `<div style="padding:0 14px 12px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="mistCards" style="padding:6px 11px;border-radius:999px;font-size:12px;cursor:pointer;font-family:inherit;border:1px solid rgba(232,200,122,.45);background:rgba(232,200,122,.10);color:#f7e7a8">بطاقات الأخطاء</button><button type="button" id="mistClear" style="padding:6px 11px;border-radius:999px;font-size:12px;cursor:pointer;font-family:inherit;border:1px solid rgba(255,120,120,.35);background:rgba(255,90,90,.06);color:#ff9a9a">امسح دفتر الأخطاء</button></div></div>`;
       $('#mistGo').onclick=()=>startExam('mistakes');
       $('#mistCards').onclick=(ev)=>{ev.stopPropagation();openCards();};
