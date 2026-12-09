@@ -1296,6 +1296,22 @@ function renderHome(){
         copy();
       };
       if(barM)barM.appendChild(sbtn);
+      /* the three export actions live behind one toggle so the card stays readable */
+      const moreBox=document.createElement('div');
+      moreBox.id='mistMoreBox';
+      moreBox.style.cssText='display:none;gap:8px;flex-wrap:wrap;width:100%';
+      [ob3,pbtn,sbtn].forEach(b=>{if(b)moreBox.appendChild(b);});
+      const moreBtn=document.createElement('button');
+      moreBtn.type='button';moreBtn.id='mistMoreBtn';
+      moreBtn.style.cssText='padding:6px 11px;border-radius:999px;font-size:12px;cursor:pointer;font-family:inherit;border:1px solid rgba(232,200,122,.28);background:rgba(232,200,122,.06);color:#f7e7a8;unicode-bidi:plaintext';
+      const applyMore=(open)=>{
+        moreBox.style.display=open?'flex':'none';
+        moreBtn.textContent=open?'أقل ▴':'المزيد ▾';
+        try{LS.set('imt_mistmore',open?'1':'0');}catch(e){}
+      };
+      moreBtn.onclick=(ev)=>{ev.stopPropagation();applyMore(moreBox.style.display!=='flex');};
+      if(barM){barM.appendChild(moreBtn);barM.appendChild(moreBox);}
+      applyMore(LS.get('imt_mistmore','0')==='1');
 
       $('#mistClear').onclick=(ev)=>{
         ev.stopPropagation();
