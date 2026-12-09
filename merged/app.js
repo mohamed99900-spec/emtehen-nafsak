@@ -1965,6 +1965,26 @@ function renderResult(rec,auto){
     if(E&&E.qs&&E.qs.length){pc.style.display='';pc.textContent='اطبع تصحيح الامتحان';}
     else pc.style.display='none';
   }
+  /* the same correction sheet as shareable text: share sheet, else copy */
+  let ps=$('#shareExamCorrection');
+  if(!ps&&pc&&pc.parentNode){
+    ps=document.createElement('button');
+    ps.type='button';ps.className='btn ghost';ps.id='shareExamCorrection';
+    ps.onclick=()=>{
+      const t0='شارك تصحيح الامتحان';
+      const flash=m=>{ps.textContent=m;setTimeout(()=>{if(ps)ps.textContent=t0;},1800);};
+      const txt=correctionText();
+      if(!txt)return;
+      const copy=()=>copyText(txt,()=>flash('اتنسخ ✓'),()=>flash('النسخ مش متاح'));
+      try{if(navigator.share){navigator.share({text:txt}).catch(copy);return;}}catch(e){}
+      copy();
+    };
+    pc.parentNode.insertBefore(ps,pc.nextSibling);
+  }
+  if(ps){
+    if(E&&E.qs&&E.qs.length){ps.style.display='';ps.textContent='شارك تصحيح الامتحان';}
+    else ps.style.display='none';
+  }
 }
 $('#resHome').onclick=()=>{renderHome();go('home');};
 
@@ -2476,6 +2496,25 @@ function printMistCards(pool,title,sub){
   sheet.appendChild(wrap);
   window.print();
   return true;
+}
+/* the correction sheet as plain text: same numbers as the printed sheet */
+function correctionText(){
+  if(!E||!E.qs||!E.qs.length)return '';
+  const rec=E.result||null;
+  const score=rec?rec.score:E.ans.filter((a,i)=>a===E.qs[i].answer).length;
+  const total=rec?rec.total:E.qs.length;
+  const out=['تصحيح الامتحان — '+String(E.title||'')];
+  out.push([subLabelNow(),(S.name||'الطالب').trim(),ARDATE(Date.now())].filter(Boolean).join(' · '));
+  out.push('الدرجة: '+ar(score)+' من '+ar(total)+' · '+ar(total?Math.round(score/total*100):0)+'٪');
+  E.qs.forEach((q,i)=>{
+    const ai=(E.ans&&E.ans[i]>=0)?E.ans[i]:-1;
+    const ok=ai===q.answer;
+    out.push('');
+    out.push(ar(i+1)+') '+String(q.stem||'').trim()+' '+(ok?'✓':'✗'));
+    out.push('   إجابتك: '+(ai>=0?String(((q.options||[])[ai])||'—'):'—'));
+    if(!ok)out.push('   الصح: '+String(((q.options||[])[q.answer])||'—'));
+  });
+  return out.join('\n');
 }
 function printExamCorrection(){
   if(!E||!E.qs||!E.qs.length)return false;
