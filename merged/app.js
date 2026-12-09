@@ -2569,7 +2569,17 @@ function printExamCorrection(){
     sheet.appendChild(fl);
   }
   const tbl=document.createElement('table');
-  const th=document.createElement('thead');const thr=document.createElement('tr');
+  const th=document.createElement('thead');
+  /* a caption row inside thead: it repeats on every printed page, so a loose
+     sheet still says which exam, whose, and the score it came from */
+  const capr=document.createElement('tr');
+  const capc=document.createElement('th');
+  capc.colSpan=5;capc.dir='auto';
+  capc.style.cssText='background:#fff;text-align:right;font-weight:700;font-size:11.5px;padding:4px 8px;unicode-bidi:isolate';
+  capc.textContent=String(E.title||'')+' · '+(S.name||'الطالب').trim()+' · '+ar(score)+' من '+ar(total)+
+    ' · '+ar(total?Math.round(score/total*100):0)+'٪';
+  capr.appendChild(capc);th.appendChild(capr);
+  const thr=document.createElement('tr');
   ['#','السؤال','إجابتك','الإجابة الصحيحة',''].forEach((t,i)=>{
     const c=document.createElement('th');c.textContent=t;
     if(i===0)c.style.width='30px';
