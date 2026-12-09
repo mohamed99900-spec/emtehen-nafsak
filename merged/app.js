@@ -2659,7 +2659,7 @@ function correctionText(){
     const ok=ai===q.answer;
     out.push('');
     out.push(ar(i+1)+') '+String(q.stem||'').trim()+' '+(ok?'✓':'✗'));
-    if(multiLesson)out.push('   الدرس: '+String(q.lesson||''));
+    if(multiLesson)out.push('   الدرس: '+ar(lk.indexOf(String(q.lesson||''))+1)+' · '+(lessonLabels(lk)[String(q.lesson||'')]||String(q.lesson||'')));
     out.push('   إجابتك: '+(ai>=0?String(((q.options||[])[ai])||'—'):'—'));
     if(!ok)out.push('   الصح: '+String(((q.options||[])[q.answer])||'—'));
   });
