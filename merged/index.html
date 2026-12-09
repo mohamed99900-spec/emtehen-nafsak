@@ -2866,7 +2866,7 @@ function dlFlash(m){
    otherwise the same text the result screen shares */
 function certShareDone(e,rec,flash){
   if(e&&e.name==='AbortError')return;
-  try{shareCopy(shareText(rec));flash('اتنسخت ✓');}catch(x){}
+  try{shareCopy(shareText(rec),flash);}catch(x){}
 }
 $('#certShare').onclick=()=>{
   const rec=CERT||S.attempts[0];if(!rec)return;
@@ -2874,7 +2874,7 @@ $('#certShare').onclick=()=>{
   const flash=m=>{if(!b._t0)b._t0=b.textContent;b.textContent=m;clearTimeout(b._t);b._t=setTimeout(()=>{b.textContent=b._t0;},2400);};
   const asText=()=>{
     try{if(navigator.share){navigator.share({text:shareText(rec)}).then(()=>flash('اتشاركت ✓')).catch(e=>{certShareDone(e,rec,flash);});return;}}catch(e){}
-    shareCopy(shareText(rec));flash('اتنسخت ✓');
+    shareCopy(shareText(rec),flash);
   };
   try{
     const cv=document.createElement('canvas');
@@ -2915,19 +2915,20 @@ function shareFlash(msg){
   const b=$('#shareBtn');
   if(b){if(!b._t0)b._t0=b.textContent;b.textContent=msg;clearTimeout(b._t);b._t=setTimeout(()=>{b.textContent=b._t0;},2400);}
 }
-function shareCopy(txt){
+function shareCopy(txt,fl){
+  const F=fl||shareFlash;
   const fallback=()=>{
     try{
       const ta=document.createElement('textarea');ta.value=txt;
       ta.style.cssText='position:fixed;left:-9999px;top:0';
       document.body.appendChild(ta);ta.focus();ta.select();
       document.execCommand('copy');document.body.removeChild(ta);
-      shareFlash('اتنسخت ✓');
-    }catch(e){shareFlash('النسخ مش متاح هنا');}
+      F('اتنسخت ✓');
+    }catch(e){F('النسخ مش متاح هنا');}
   };
   try{
     if(navigator.clipboard&&navigator.clipboard.writeText){
-      navigator.clipboard.writeText(txt).then(()=>shareFlash('اتنسخت ✓'),fallback);return;
+      navigator.clipboard.writeText(txt).then(()=>F('اتنسخت ✓'),fallback);return;
     }
   }catch(e){}
   fallback();
