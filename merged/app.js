@@ -987,7 +987,7 @@ function renderLastExam(){
   const total=sn.total||sn.ids.length;
   const p=Math.round(sn.score/total*100);
   lc.innerHTML='<div class="card unit open"><div class="head" id="lastExamGo"><div class="dot"></div>'+
-    '<div class="t"><h3>راجع آخر امتحان</h3><p>'+sn.title+' · '+ar(sn.score)+' من '+ar(total)+' · '+ARDATE(sn.date)+'</p></div>'+
+    '<div class="t"><h3>راجع آخر امتحان</h3><p>'+sn.title+' · '+ar(sn.score)+' من '+ar(total)+'، '+ARDATE(sn.date)+'</p></div>'+
     '<div class="badge done">'+ar(p)+'٪</div></div></div>';
   const el=$('#lastExamGo');if(el)el.onclick=openLastExam;
 }
@@ -1132,7 +1132,7 @@ function renderRetry(){
   if(!a||loadLive()){rc.innerHTML='';return;}
   const total=a.total||0;
   rc.innerHTML='<div class="card unit open"><div class="head" id="retryGo"><div class="dot"></div>'+
-    '<div class="t"><h3>أعد آخر امتحان</h3><p>'+a.title+' · '+ar(a.score)+' من '+ar(total)+' · '+ARDATE(a.date)+'</p></div>'+
+    '<div class="t"><h3>أعد آخر امتحان</h3><p>'+a.title+' · '+ar(a.score)+' من '+ar(total)+'، '+ARDATE(a.date)+'</p></div>'+
     '<div class="badge">أعد</div></div></div>';
   const b=$('#retryGo');
   if(b)b.onclick=()=>{if(!retryExam(a))renderHome();};
@@ -2539,7 +2539,7 @@ function renderHistRows(){
   }
   rows.forEach(r=>{
     const d=document.createElement('div');d.className='hrow';
-    d.innerHTML=`<div class="hp">${ar(pctOf(r))}٪</div><div class="ht"><div class="a">${histTitleHtml(r.title)}${kindChip(r)}</div><div class="b">${ar(r.score)}/${ar(r.total)} · ${ARDATE(r.date)}</div></div>
+    d.innerHTML=`<div class="hp">${ar(pctOf(r))}٪</div><div class="ht"><div class="a">${histTitleHtml(r.title)}${kindChip(r)}</div><div class="b">${ar(r.score)}/${ar(r.total)}، ${ARDATE(r.date)}</div></div>
       <button class="btn sm ghost">الشهادة</button>`;
     const hb=d.querySelector('button');
     if(pctOf(r)>=70){hb.onclick=()=>showCert(r);}
@@ -2786,7 +2786,7 @@ function correctionText(){
   const total=rec?rec.total:E.qs.length;
   const out=['تصحيح الامتحان — '+String(E.title||'')];
   out.push([subLabelNow(),(S.name||'الطالب').trim(),ARDATE(rec&&rec.date?rec.date:Date.now())].filter(Boolean).join(' · '));
-  out.push('الدرجة: '+ar(score)+' من '+ar(total)+' · '+ar(total?Math.round(score/total*100):0)+'٪'+(revFilterSummary()?' (الامتحان كله)':''));
+  out.push('الدرجة: '+ar(score)+' من '+ar(total)+'، '+ar(total?Math.round(score/total*100):0)+'٪'+(revFilterSummary()?' (الامتحان كله)':''));
   const idxs=revFilteredIndexes();
   if(!idxs.length)return '';
   if(revFilterSummary())out.push('\u2066'+revFilterSummary()+'\u2069');
@@ -2800,7 +2800,7 @@ function correctionText(){
     idxs.forEach(i=>{const q=E.qs[i];const k=String(q.lesson||'');if(!gp2.has(k))gp2.set(k,{n:0,ok:0});const g=gp2.get(k);g.n++;if(E.ans&&E.ans[i]===q.answer)g.ok++;});
     const br2=[...gp2.entries()].map(([k,g])=>({k:lab2[k]||k,n:g.n,ok:g.ok,pct:Math.round(g.ok/g.n*100)})).sort((a,b)=>a.pct-b.pct||a.k.localeCompare(b.k));
     out.push('نتيجتك في كل درس:');
-    br2.forEach(r=>out.push('\u2066'+r.k+' — '+ar(r.ok)+' من '+ar(r.n)+' · '+ar(r.pct)+'٪'+'\u2069'));
+    br2.forEach(r=>out.push('\u2066'+r.k+' — '+ar(r.ok)+' من '+ar(r.n)+'، '+ar(r.pct)+'٪'+'\u2069'));
   }
   const multiLesson=new Set(E.qs.map(q=>String(q.lesson||''))).size>1;
   const lk=[...new Set(idxs.map(i=>String(E.qs[i].lesson||'')))];
@@ -2855,7 +2855,7 @@ function printExamCorrection(){
   sb.textContent=E.title||'';sheet.appendChild(sb);
   const meta=document.createElement('p');meta.className='meta';
   meta.textContent=(S.name||'الطالب').trim()+' · '+subLabelNow()+' · '+ARDATE(rec&&rec.date?rec.date:Date.now())+' · '+
-    ar(score)+' من '+ar(total)+' · '+ar(total?Math.round(score/total*100):0)+'٪'+(revFilterSummary()?' (الامتحان كله)':'');
+    ar(score)+' من '+ar(total)+'، '+ar(total?Math.round(score/total*100):0)+'٪'+(revFilterSummary()?' (الامتحان كله)':'');
   sheet.appendChild(meta);
   const idxs=revFilteredIndexes();
   if(!idxs.length)return false;
@@ -2898,7 +2898,7 @@ function printExamCorrection(){
     bl.appendChild(bt);
     br.forEach(r=>{
       const d=document.createElement('div');d.dir='auto';d.style.unicodeBidi='isolate';
-      d.textContent=r.k+' — '+ar(r.ok)+' من '+ar(r.n)+' · '+ar(r.pct)+'٪';
+      d.textContent=r.k+' — '+ar(r.ok)+' من '+ar(r.n)+'، '+ar(r.pct)+'٪';
       bl.appendChild(d);
     });
     sheet.appendChild(bl);
@@ -2917,7 +2917,7 @@ function printExamCorrection(){
   capc.colSpan=multiLesson?6:5;capc.dir='auto';
   capc.style.cssText='background:#fff;text-align:right;font-weight:700;font-size:11.5px;padding:4px 8px;unicode-bidi:isolate';
   capc.textContent=String(E.title||'')+' · '+(S.name||'الطالب').trim()+' · '+ar(score)+' من '+ar(total)+
-    ' · '+ar(total?Math.round(score/total*100):0)+'٪'+(revFilterSummary()?' (الامتحان كله)':'');
+    '، '+ar(total?Math.round(score/total*100):0)+'٪'+(revFilterSummary()?' (الامتحان كله)':'');
   capr.appendChild(capc);th.appendChild(capr);
   const thr=document.createElement('tr');
   const headCols=multiLesson?['#','الدرس','السؤال','إجابتك','الإجابة الصحيحة','']:['#','السؤال','إجابتك','الإجابة الصحيحة',''];
