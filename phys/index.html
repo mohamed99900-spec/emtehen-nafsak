@@ -1985,6 +1985,12 @@ function openLesson(key){
   pt.innerHTML='<div class="en">تدريب فوري</div><div class="em">تصحيح على طول، من غير وقت</div>';
   pt.onclick=()=>startExam('practice:'+key,l);
   grid.appendChild(pt);
+  /* the whole lesson review as a printed sheet: every bank question with its answer */
+  const rp=document.createElement('div');
+  rp.className='extile';rp.id='revPrintLesson';
+  rp.innerHTML='<div class="en">اطبع مراجعة الدرس</div><div class="em">'+cntPhrase(n,'سؤال واحد','سؤالين','أسئلة','سؤالًا')+' بالإجابات</div>';
+  rp.onclick=()=>printMistCards(l.pool.slice(),'مراجعة الدرس',l.title);
+  grid.appendChild(rp);
   $('#reviewInfo').textContent=`${ar(n)} سؤالًا مع الإجابة الصحيحة`;
   $('#reviewBtn').onclick=()=>startExam('review:'+key,l,true);
   const mc=$('#mistCopy');
