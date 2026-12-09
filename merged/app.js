@@ -1959,7 +1959,10 @@ function renderResult(rec,auto){
   if(!pc&&$('#revBtn')&&$('#revBtn').parentNode){
     pc=document.createElement('button');
     pc.type='button';pc.className='btn ghost';pc.id='printExamCorrection';
-    pc.onclick=()=>printExamCorrection();
+    pc.onclick=()=>{
+      const t0='اطبع تصحيح الامتحان';
+      if(!printExamCorrection()){pc.textContent='مفيش أسئلة تحت الفلتر';setTimeout(()=>{if(pc)pc.textContent=t0;},1800);}
+    };
     $('#revBtn').parentNode.appendChild(pc);
   }
   if(pc){
@@ -1975,7 +1978,7 @@ function renderResult(rec,auto){
       const t0='شارك تصحيح الامتحان';
       const flash=m=>{ps.textContent=m;setTimeout(()=>{if(ps)ps.textContent=t0;},1800);};
       const txt=correctionText();
-      if(!txt)return;
+      if(!txt){flash('مفيش أسئلة تحت الفلتر');return;}
       const copy=()=>copyText(txt,()=>flash('اتنسخ ✓'),()=>flash('النسخ مش متاح'));
       try{if(navigator.share){navigator.share({text:txt}).catch(copy);return;}}catch(e){}
       copy();
@@ -2498,6 +2501,29 @@ function printMistCards(pool,title,sub){
   window.print();
   return true;
 }
+/* which questions the review list is showing right now */
+function revFilterMode(){
+  const l=$('#reviewList');
+  if(!l)return 'all';
+  if(l.classList.contains('onlyWrong'))return 'wrong';
+  if(l.classList.contains('onlyFlag'))return 'flag';
+  return 'all';
+}
+function revFilterLabel(){
+  const m=revFilterMode();
+  return m==='wrong'?'غلطي بس':m==='flag'?'علّمتها':'كل الأسئلة';
+}
+function revFilteredIndexes(){
+  if(!E||!E.qs)return [];
+  const m=revFilterMode(),out=[];
+  E.qs.forEach((q,i)=>{
+    const ok=E.ans[i]===q.answer;
+    if(m==='wrong'&&ok)return;
+    if(m==='flag'&&!(E.flags&&E.flags[i]))return;
+    out.push(i);
+  });
+  return out;
+}
 /* the correction sheet as plain text: same numbers as the printed sheet */
 function correctionText(){
   if(!E||!E.qs||!E.qs.length)return '';
@@ -2507,7 +2533,11 @@ function correctionText(){
   const out=['تصحيح الامتحان — '+String(E.title||'')];
   out.push([subLabelNow(),(S.name||'الطالب').trim(),ARDATE(rec&&rec.date?rec.date:Date.now())].filter(Boolean).join(' · '));
   out.push('الدرجة: '+ar(score)+' من '+ar(total)+' · '+ar(total?Math.round(score/total*100):0)+'٪');
-  E.qs.forEach((q,i)=>{
+  const idxs=revFilteredIndexes();
+  if(!idxs.length)return '';
+  if(revFilterMode()!=='all')out.push('الفلتر: '+revFilterLabel()+' — '+cntPhrase(idxs.length,'سؤال واحد','سؤالين','أسئلة','سؤالًا'));
+  idxs.forEach(i=>{
+    const q=E.qs[i];
     const ai=(E.ans&&E.ans[i]>=0)?E.ans[i]:-1;
     const ok=ai===q.answer;
     out.push('');
@@ -2531,6 +2561,13 @@ function printExamCorrection(){
   meta.textContent=(S.name||'الطالب').trim()+' · '+subLabelNow()+' · '+ARDATE(rec&&rec.date?rec.date:Date.now())+' · '+
     ar(score)+' من '+ar(total)+' · '+ar(total?Math.round(score/total*100):0)+'٪';
   sheet.appendChild(meta);
+  const idxs=revFilteredIndexes();
+  if(!idxs.length)return false;
+  if(revFilterMode()!=='all'){
+    const fl=document.createElement('p');fl.className='meta';fl.style.marginTop='-6px';
+    fl.textContent='الفلتر: '+revFilterLabel()+' — '+cntPhrase(idxs.length,'سؤال واحد','سؤالين','أسئلة','سؤالًا');
+    sheet.appendChild(fl);
+  }
   const tbl=document.createElement('table');
   const th=document.createElement('thead');const thr=document.createElement('tr');
   ['#','السؤال','إجابتك','الإجابة الصحيحة',''].forEach((t,i)=>{
@@ -2541,7 +2578,8 @@ function printExamCorrection(){
   });
   th.appendChild(thr);tbl.appendChild(th);
   const tb=document.createElement('tbody');
-  E.qs.forEach((q,i)=>{
+  idxs.forEach(i=>{
+    const q=E.qs[i];
     const tr=document.createElement('tr');
     tr.style.breakInside='avoid';tr.style.pageBreakInside='avoid';
     const ok=E.ans[i]===q.answer;
