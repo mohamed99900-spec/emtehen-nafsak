@@ -2331,6 +2331,44 @@ function renderResult(rec,auto){
   if(sbEl)sbEl.onclick=()=>shareResult(rec);
   const chEl=$('#certHint');
   if(chEl){if(E.practice){chEl.textContent='تدريب — النتيجة دي مش بتتحسب في الشهادة ولا في محاولاتك.';chEl.style.color='var(--muted)';}else{chEl.textContent=canCert?'شهادتك جاهزة — الشهادة تُمنح من ٧٠٪ وطالع':'الشهادة تُمنح من ٧٠٪ وطالع — نتيجتك '+ar(pct)+'٪، ذاكر وحاول تاني.';chEl.style.color=canCert?'var(--ok)':'var(--warn)';}}
+  /* which lesson each question came from, when the exam mixed lessons */
+  (function(){
+    const rl=$('#reviewList');if(!rl)return;
+    const host=rl.parentNode,prev=rl.previousElementSibling;
+    let box=$('#resByLesson');
+    if(!box){box=document.createElement('div');box.id='resByLesson';}
+    if(box.parentNode!==host)host.insertBefore(box,prev||rl);
+    const groups=new Map();
+    E.qs.forEach((q,i)=>{
+      const k=String(q.lesson||'');
+      if(!groups.has(k))groups.set(k,{n:0,ok:0});
+      const g=groups.get(k);g.n++;
+      if(E.ans[i]===q.answer)g.ok++;
+    });
+    if(groups.size<2){box.style.display='none';box.textContent='';return;}
+    const rows=[...groups.entries()].map(([k,g])=>({k:k,n:g.n,ok:g.ok,pct:Math.round(g.ok/g.n*100)}))
+      .sort((a,b)=>a.pct-b.pct||a.k.localeCompare(b.k));
+    box.style.display='';
+    box.textContent='';
+    const card=document.createElement('div');
+    card.className='card pad';card.style.margin='0 0 12px';
+    const h=document.createElement('h3');
+    h.style.cssText='margin:0 0 8px;font-size:14px';
+    h.textContent='نتيجتك في كل درس';
+    card.appendChild(h);
+    rows.forEach(r=>{
+      const line=document.createElement('div');
+      line.style.cssText='display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid rgba(232,200,122,.10);font-size:12.5px';
+      const nm=document.createElement('span');
+      nm.dir='auto';nm.style.unicodeBidi='isolate';nm.textContent=r.k;
+      const sc=document.createElement('b');
+      sc.style.color=r.pct>=70?'var(--ok)':'var(--warn)';
+      sc.textContent=ar(r.ok)+' من '+ar(r.n)+' · '+ar(r.pct)+'٪';
+      line.appendChild(nm);line.appendChild(sc);
+      card.appendChild(line);
+    });
+    box.appendChild(card);
+  })();
   const list=$('#reviewList');list.innerHTML='';list.className='rev';
   const letters=['أ','ب','ج','د'];
   E.qs.forEach((q,i)=>{
