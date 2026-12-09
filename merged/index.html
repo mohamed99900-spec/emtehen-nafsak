@@ -2485,12 +2485,23 @@ function renderResult(rec,auto){
       bFlag.type='button';bFlag.textContent='علّمتها ('+ar(flagN)+')';
       btns.push([bFlag,'flag']);
     }
+    function updSum(){
+      if(!bar.parentNode)return;
+      let sm=document.getElementById('revSum');
+      if(!sm){
+        sm=document.createElement('div');sm.id='revSum';
+        sm.style.cssText='grid-column:1/-1;font-size:12px;line-height:1.6;color:var(--muted);margin:0 0 6px;padding:0 2px;direction:rtl';
+        bar.parentNode.insertBefore(sm,bar.nextSibling);
+      }
+      const tx=revFilterSummary();
+      sm.textContent=tx;sm.style.display=tx?'':'none';
+    }
     const paint=mode=>{
       list.classList.toggle('onlyWrong',mode==='wrong');
       list.classList.toggle('onlyFlag',mode==='flag');
       btns.forEach(p=>{p[0].style.cssText=chipStyle(p[1]===mode);});
     };
-    btns.forEach(p=>{p[0].onclick=()=>paint(p[1]);bar.appendChild(p[0]);});
+    btns.forEach(p=>{p[0].onclick=()=>{paint(p[1]);updSum();};bar.appendChild(p[0]);});
     paint('all');
     if(examMulti){
       const lset=lessonLabels(lksAll);
@@ -2508,12 +2519,13 @@ function renderResult(rec,auto){
         list.classList.toggle('lfOn',revLF!=='');
         list.querySelectorAll('.revq').forEach(r=>{r.classList.toggle('lfHit',revLF===''||r.dataset.lk===revLF);});
         lb.forEach(p=>{p[0].style.cssText=chipStyle((p[1]===''&&revLF==='')||(p[1]!==''&&p[1]===revLF));});
+        updSum();
         if(window.__rbl)window.__rbl();
       };
       lb.forEach(p=>{p[0].onclick=()=>{revLF=p[1];paintL();};bar.appendChild(p[0]);});
       paintL();
     }
-    list.insertBefore(bar,list.firstChild);
+    list.insertBefore(bar,list.firstChild);updSum();
   }
   $('#certBtn').onclick=()=>showCert(rec);
   $('#againBtn').onclick=()=>{const l=LESSONS.find(x=>x.key===E.scope);startExam(E.key,l);};
@@ -3122,6 +3134,26 @@ function revFilteredIndexes(){
   });
   return out;
 }
+/* what the current correction filter shows, in words */
+function revFilterSummary(){
+  if(typeof E==='undefined'||!E||!E.qs)return '';
+  const m=revFilterMode();
+  const lkOn=(typeof revLF==='string'&&revLF!=='');
+  if(m==='all'&&!lkOn)return '';
+  const idxs=revFilteredIndexes();
+  if(!idxs.length)return '';
+  const okN=idxs.filter(i=>E.ans&&E.ans[i]===E.qs[i].answer).length;
+  const badN=idxs.length-okN;
+  let what='';
+  if(lkOn){
+    const lks=[...new Set(E.qs.map(q=>String(q.lesson||'')))];
+    const k=lks[Number(revLF)];
+    if(k!==undefined)what='درس '+String(lessonLabels([k])[k]||k);
+  }
+  if(m==='wrong')what=(what?what+' · ':'')+'غلطي بس';
+  if(m==='flag')what=(what?what+' · ':'')+'علّمتها';
+  return 'الفلتر: '+what+' — '+cntPhrase(idxs.length,'سؤال واحد','سؤالين','أسئلة','سؤالًا')+' · '+ar(okN)+' صح · '+ar(badN)+' غلط (الدرجة فوق للامتحان كله)';
+}
 /* the correction sheet as plain text: same numbers as the printed sheet */
 function correctionText(){
   if(!E||!E.qs||!E.qs.length)return '';
@@ -3133,7 +3165,7 @@ function correctionText(){
   out.push('الدرجة: '+ar(score)+' من '+ar(total)+' · '+ar(total?Math.round(score/total*100):0)+'٪');
   const idxs=revFilteredIndexes();
   if(!idxs.length)return '';
-  if(revFilterMode()!=='all')out.push('الفلتر: '+revFilterLabel()+' — '+cntPhrase(idxs.length,'سؤال واحد','سؤالين','أسئلة','سؤالًا'));
+  if(revFilterSummary())out.push('\u2066'+revFilterSummary()+'\u2069');
   if(new Set(E.qs.map(q=>String(q.lesson||''))).size>1){
     const lk2=[...new Set(idxs.map(i=>String(E.qs[i].lesson||'')))];
     const lab2=lessonLabels(lk2);
@@ -3205,9 +3237,10 @@ function printExamCorrection(){
   if(!idxs.length)return false;
   const multiLesson=new Set(E.qs.map(q=>String(q.lesson||''))).size>1;
   const lk=[...new Set(idxs.map(i=>String(E.qs[i].lesson||'')))];
-  if(revFilterMode()!=='all'){
+  if(revFilterSummary()){
     const fl=document.createElement('p');fl.className='meta';fl.style.marginTop='-6px';
-    fl.textContent='الفلتر: '+revFilterLabel()+' — '+cntPhrase(idxs.length,'سؤال واحد','سؤالين','أسئلة','سؤالًا');
+    fl.dir='auto';fl.style.unicodeBidi='isolate';
+    fl.textContent=revFilterSummary();
     sheet.appendChild(fl);
   }
   if(multiLesson){
