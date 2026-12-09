@@ -704,6 +704,17 @@ function hardMistList(host){
   e.textContent='امتحان أصعب أسئلتك';
   e.onclick=(ev)=>{ev.stopPropagation();startExam('hardmist');};
   box.appendChild(e);
+  const hp=document.createElement('button');
+  hp.type='button';hp.id='hardPrint';
+  hp.style.cssText='align-self:flex-start;margin-top:2px;padding:6px 11px;border-radius:999px;font-size:12px;cursor:pointer;font-family:inherit;border:1px solid rgba(232,200,122,.45);background:rgba(232,200,122,.10);color:#f7e7a8';
+  hp.textContent='اطبع بطاقات أصعب الأسئلة ('+ar(hardMistPool().length)+')';
+  hp.onclick=(ev)=>{
+    ev.stopPropagation();
+    if(printHardCards())return;
+    const t0=hp.textContent;hp.textContent='مفيش بطاقات تطبع';
+    setTimeout(()=>{hp.textContent=t0;},2200);
+  };
+  box.appendChild(hp);
   card.appendChild(box);
 }
 /* ================= mistake flashcards ================= */
@@ -2873,12 +2884,11 @@ function printMistakes(){
 }
 /* today's mistakes as cut-out flashcards on paper: question first, the answer under it.
    Every line is its own isolated run so English and Arabic each keep their own direction. */
-function printTodayCards(){
-  const pool=todayMistPool();
-  if(!pool.length)return false;
+function printMistCards(pool,title){
+  if(!pool||!pool.length)return false;
   const sheet=printSheetNode();
   sheet.textContent='';
-  const h=document.createElement('h1');h.textContent='بطاقات غلطات النهاردة';sheet.appendChild(h);
+  const h=document.createElement('h1');h.textContent=title;sheet.appendChild(h);
   const meta=document.createElement('p');meta.className='meta';
   meta.textContent=(S.name||'الطالب').trim()+' · '+subLabelNow()+' · '+ARDATE(Date.now())+' · '+
     cntPhrase(pool.length,'بطاقة واحدة','بطاقتين','بطاقات','بطاقة');
@@ -2920,6 +2930,8 @@ function printTodayCards(){
   window.print();
   return true;
 }
+function printTodayCards(){return printMistCards(todayMistPool(),'بطاقات غلطات النهاردة');}
+function printHardCards(){return printMistCards(hardMistPool(),'بطاقات أصعب الأسئلة');}
 function histCsvText(rows){
   const sub=subLabelNow();
   const pad=n=>String(n).padStart(2,'0');
