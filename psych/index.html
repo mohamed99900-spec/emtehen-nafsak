@@ -576,7 +576,7 @@ function mistPool(){const m=mistAll();return BANK.filter(q=>m[q.id]>0);}
 function mistCsvText(){
   const m=mistAll(),ts=mistTsAll(),pad=n=>String(n).padStart(2,'0'),sub=subLabelNow();
   const out=[['المادة','الدرس','السؤال','الإجابة الصحيحة','عدد الغلطات','أول ما دخل الدفتر'].map(csvCell).join(',')];
-  mistPool().forEach(q=>{
+  mistPool().filter(q=>!mistLF||q.lesson===mistLF).forEach(q=>{
     let when='';
     if(ts[q.id]>0){const d=new Date(ts[q.id]);when=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
     out.push([sub,q.lesson,String(q.stem||''),String((q.options||[])[q.answer]||''),m[q.id]||0,when].map(csvCell).join(','));
@@ -1449,6 +1449,7 @@ function renderLastExam(){
 /* ================= mistakes by lesson ================= */
 /* Where the wrong answers come from: the lessons with the most mistakes first,
    each one a tap away from an exam built only from that lesson's mistakes. */
+var mistLF='';
 function mistByLesson(){
   const out=new Map();
   mistPool().forEach(q=>{out.set(q.lesson,(out.get(q.lesson)||0)+1);});
@@ -1474,13 +1475,28 @@ function mistLessonList(host){
 /* the lesson list: search, sort, and the top 3 with a way to open the whole notebook */
 function mistLessonFill(box,groups){
   box.textContent='';
+  const fg=mistLF?groups.filter(g=>String(g[0])===mistLF):groups.slice();
+  if(groups.length>1){
+    const cw=document.createElement('div');
+    cw.id='mistChips';cw.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin:0 0 4px';
+    const mk=(label,val)=>{
+      const b=document.createElement('button');b.type='button';b.textContent=label;
+      const on=(mistLF===val);
+      b.style.cssText='padding:6px 11px;border-radius:999px;font-size:11.5px;cursor:pointer;font-family:inherit;unicode-bidi:plaintext;border:1px solid '+(on?'transparent':'rgba(232,200,122,.2)')+';'+(on?'background:linear-gradient(135deg,#f7e7a8,#c9a227);color:#231a05;':'background:rgba(255,255,255,.03);color:#f5f1e6;');
+      b.onclick=(ev)=>{if(ev)ev.stopPropagation();mistLF=val;mistLessonFill(box,groups);};
+      return b;
+    };
+    cw.appendChild(mk('كل الدروس',''));
+    groups.forEach(g=>{const k=String(g[0]);cw.appendChild(mk(String(lessonLabels([k])[k]||k),k));});
+    box.appendChild(cw);
+  }
   const q=(window.__mistQ||'').trim().toLowerCase();
   if(!window.__mistSort)window.__mistSort=LS.get('imt_mistsort','count');
   if(!window.__mistAll)window.__mistAll=LS.get('imt_mistall','0');
   const sort=window.__mistSort,expanded=window.__mistAll==='1';
   const head=document.createElement('div');
   head.style.cssText='font-size:11.5px;color:#a3a196;margin:0 0 1px;unicode-bidi:plaintext';
-  head.textContent='غلطاتك متجمّعة في '+cntPhrase(groups.length,'درس واحد','درسين','دروس','درس')+':';
+  head.textContent='غلطاتك متجمّعة في '+cntPhrase(fg.length,'درس واحد','درسين','دروس','درس')+':';
   box.appendChild(head);
   const line=document.createElement('div');
   line.style.cssText='display:flex;gap:8px;align-items:center';
@@ -1510,7 +1526,7 @@ function mistLessonFill(box,groups){
   box.appendChild(line);
   const ts=mistTsAll(),newest={};
   mistPool().forEach(qq=>{const t=ts[qq.id]||0;if(t>(newest[qq.lesson]||0))newest[qq.lesson]=t;});
-  let all=groups.slice();
+  let all=fg.slice();
   if(sort==='new')all.sort((a,b)=>((newest[b[0]]||0)-(newest[a[0]]||0))||(b[1]-a[1]));
   const shown=q?all.filter(g=>String(g[0]).toLowerCase().indexOf(q)>=0):(expanded?all:all.slice(0,3));
   if(!shown.length){
@@ -2956,7 +2972,7 @@ function mistShareText(){
   return out.join('\n').trim();
 }
 function printMistakes(){
-  const pool=mistPool();
+  const pool=mistPool().filter(q=>!mistLF||q.lesson===mistLF);
   if(!pool.length)return false;
   const m=mistAll(),sheet=printSheetNode();
   sheet.textContent='';
@@ -2965,6 +2981,11 @@ function printMistakes(){
   meta.textContent=(S.name||'الطالب').trim()+' · '+subLabelNow()+' · '+ARDATE(Date.now())+' · '+
     cntPhrase(pool.length,'سؤال واحد','سؤالين','أسئلة','سؤالًا');
   sheet.appendChild(meta);
+  if(mistLF){
+    const fl=document.createElement('p');fl.className='meta';fl.dir='auto';fl.style.unicodeBidi='isolate';
+    fl.textContent='الفلتر: درس '+String(lessonLabels([mistLF])[mistLF]||mistLF);
+    sheet.appendChild(fl);
+  }
   const tbl=document.createElement('table');
   const thead=document.createElement('thead'),hr=document.createElement('tr');
   ['الدرس','السؤال','الإجابة الصحيحة','الغلطات'].forEach(t=>{const th=document.createElement('th');th.textContent=t;hr.appendChild(th);});
