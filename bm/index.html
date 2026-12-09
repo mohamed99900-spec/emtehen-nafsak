@@ -1428,6 +1428,7 @@ function openLastExam(){
     practice:false,notimer:true,done:true,left:0,secs:0,started:sn.date,
     flags:(sn.flags&&sn.flags.length===qs.length)?sn.flags.slice():new Array(qs.length).fill(false)};
   clearInterval(TICK);
+  E.result=rec;
   renderResult(rec,false);
   go('result');
   return true;
@@ -2955,7 +2956,7 @@ function correctionText(){
   const score=rec?rec.score:E.ans.filter((a,i)=>a===E.qs[i].answer).length;
   const total=rec?rec.total:E.qs.length;
   const out=['تصحيح الامتحان — '+String(E.title||'')];
-  out.push([subLabelNow(),(S.name||'الطالب').trim(),ARDATE(Date.now())].filter(Boolean).join(' · '));
+  out.push([subLabelNow(),(S.name||'الطالب').trim(),ARDATE(rec&&rec.date?rec.date:Date.now())].filter(Boolean).join(' · '));
   out.push('الدرجة: '+ar(score)+' من '+ar(total)+' · '+ar(total?Math.round(score/total*100):0)+'٪');
   E.qs.forEach((q,i)=>{
     const ai=(E.ans&&E.ans[i]>=0)?E.ans[i]:-1;
@@ -2978,7 +2979,7 @@ function printExamCorrection(){
   sb.dir='auto';sb.style.cssText='font-size:12.5px;color:#333;margin:0 0 8px;unicode-bidi:isolate';
   sb.textContent=E.title||'';sheet.appendChild(sb);
   const meta=document.createElement('p');meta.className='meta';
-  meta.textContent=(S.name||'الطالب').trim()+' · '+subLabelNow()+' · '+ARDATE(Date.now())+' · '+
+  meta.textContent=(S.name||'الطالب').trim()+' · '+subLabelNow()+' · '+ARDATE(rec&&rec.date?rec.date:Date.now())+' · '+
     ar(score)+' من '+ar(total)+' · '+ar(total?Math.round(score/total*100):0)+'٪';
   sheet.appendChild(meta);
   const tbl=document.createElement('table');
