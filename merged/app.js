@@ -2634,23 +2634,36 @@ function revMistSync(){
   if(!bar||!bar.parentNode)return;
   let b=document.getElementById('revMistLesson');
   const lkOn=(typeof revLF==='string'&&revLF!=='');
-  if(!lkOn){if(b)b.style.display='none';return;}
+  let nt0=document.getElementById('revMistNote');
+  if(!lkOn){if(b)b.style.display='none';if(nt0)nt0.style.display='none';return;}
   const lks=[...new Set(E.qs.map(q=>String(q.lesson||'')))];
   const title=lks[Number(revLF)]||'';
   const l=LESSONS.find(x=>x.title===title);
   const pool=l?mistPool().filter(q=>q.lesson===l.title):[];
   const n=Math.min(examSize(),pool.length);
-  if(!n){if(b)b.style.display='none';return;}
-  if(!b){
+  let nt=document.getElementById('revMistNote');
+  if(!nt){
+    nt=document.createElement('div');nt.id='revMistNote';
+    nt.style.cssText='grid-column:1/-1;font-size:12px;line-height:1.6;color:var(--muted);margin:-4px 0 8px;padding:0 2px;direction:rtl';
+  }
+  if(!b&&n){
     b=document.createElement('button');b.type='button';b.id='revMistLesson';
-    b.style.cssText='grid-column:1/-1;justify-self:start;padding:8px 13px;border-radius:999px;font-size:12.5px;cursor:pointer;font-family:inherit;border:1px solid rgba(232,200,122,.35);background:rgba(255,255,255,.03);color:#f5f1e6;margin:0 0 8px';
-    const sum=document.getElementById('revSum');
-    const anchor=(sum&&sum.parentNode)?sum:bar;
-    anchor.parentNode.insertBefore(b,anchor.nextSibling);
+    b.style.cssText='grid-column:1/-1;justify-self:start;padding:8px 13px;border-radius:999px;font-size:12.5px;cursor:pointer;font-family:inherit;border:1px solid rgba(232,200,122,.35);background:rgba(255,255,255,.03);color:#f5f1e6;margin:0 0 2px';
+  }
+  const sum=document.getElementById('revSum');
+  const anchor=(sum&&sum.parentNode)?sum:bar;
+  if(b&&!b.parentNode)anchor.parentNode.insertBefore(b,anchor.nextSibling);
+  if(nt&&!nt.parentNode)anchor.parentNode.insertBefore(nt,(b&&b.parentNode)?b.nextSibling:anchor.nextSibling);
+  if(!n){
+    if(b)b.style.display='none';
+    nt.style.display='';nt.textContent='مفيش أخطاء محفوظة في الدرس ده — تمام';
+    return;
   }
   b.style.display='';
-  b.textContent='امتحن أخطائي في الدرس ده ('+ar(n)+')';
+  b.textContent='امتحن أخطائي المحفوظة في الدرس ده ('+ar(n)+')';
   b.onclick=()=>{if(l)startExam('mistakes:'+l.key,l);};
+  nt.style.display='';
+  nt.textContent='من كل امتحاناتك المحفوظة في دفتر الأخطاء، مش الامتحان اللي فوق';
 }
 /* the correction sheet as plain text: same numbers as the printed sheet */
 function correctionText(){
