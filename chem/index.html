@@ -2853,7 +2853,7 @@ function shareResult(rec){
 }
 /* ================= history ================= */
 /* The results log: search by lesson name, and order it by newest or by score. */
-let HIST_Q='',HIST_SORT=(LS.get('imt_hsort','new')||'new'),HIST_RANGE=(LS.get('imt_hrange','all')||'all'),HIST_KIND=(LS.get('imt_hkind','all')||'all');
+let HIST_LF='',HIST_Q='',HIST_SORT=(LS.get('imt_hsort','new')||'new'),HIST_RANGE=(LS.get('imt_hrange','all')||'all'),HIST_KIND=(LS.get('imt_hkind','all')||'all');
 /* نوع الامتحان من المفتاح الحقيقي المسجّل في المحاولة: مفيش تخمين — ولو المفتاح مش معروف مفيش لافتة */
 function examKind(r){
   const k=String((r&&r.key)||'');
@@ -2899,6 +2899,7 @@ function histRows(){
     rows=rows.filter(r=>r&&r.date&&r.date>=cut);
   }
   if(HIST_KIND!=='all')rows=rows.filter(r=>kindGroup(r)===HIST_KIND);
+  if(HIST_LF)rows=rows.filter(r=>r&&r.scope===HIST_LF);
   if(HIST_SORT==='hi')rows.sort((a,b)=>pctOf(b)-pctOf(a)||b.date-a.date);
   else if(HIST_SORT==='lo')rows.sort((a,b)=>pctOf(a)-pctOf(b)||b.date-a.date);
   else rows.sort((a,b)=>b.date-a.date);
@@ -2909,10 +2910,31 @@ function histChipStyle(on){
     (on?'transparent':'rgba(232,200,122,.2)')+';'+
     (on?'background:linear-gradient(135deg,#f7e7a8,#c9a227);color:#231a05;':'background:rgba(255,255,255,.03);color:#f5f1e6;');
 }
+function histBase(){return HIST_LF?S.attempts.filter(r=>r&&r.scope===HIST_LF):S.attempts;}
+function histLessonName(){
+  const l=LESSONS.find(x=>x.key===HIST_LF);
+  return l?String(lessonLabels([l.title])[l.title]||l.title):'';
+}
+function histSumLine(rows){
+  let sm=document.getElementById('histSum');
+  const ctl=document.getElementById('histCtl');
+  if(!ctl)return;
+  if(!sm){sm=document.createElement('div');sm.id='histSum';
+    sm.style.cssText='font-size:12px;line-height:1.6;color:var(--muted);padding:0 2px;direction:rtl';
+    sm.dir='auto';sm.style.unicodeBidi='isolate';
+    const lb=document.getElementById('histLesson');
+    if(lb&&lb.parentNode)lb.parentNode.insertBefore(sm,lb.nextSibling);else ctl.appendChild(sm);}
+  if(!HIST_LF||!rows.length){sm.style.display='none';sm.textContent='';return;}
+  const best=Math.max.apply(null,rows.map(r=>pctOf(r)));
+  const avg=Math.round(rows.reduce((a,r)=>a+pctOf(r),0)/rows.length);
+  sm.style.display='';
+  sm.textContent='بتعرض '+cntPhrase(rows.length,'محاولة واحدة','محاولتين','محاولات','محاولة')+' في درس '+histLessonName()+' · أفضل نتيجة '+ar(best)+'٪ · المتوسط '+ar(avg)+'٪';
+}
 function renderHistRows(){
   const list=$('#histList');if(!list)return;
   list.innerHTML='';
   const rows=histRows();
+  histSumLine(rows);
   if(!rows.length){
     if(HIST_KIND!=='all')list.innerHTML='<div class="empty">مفيش نتايج من النوع ده.<br>جرّب «الكل».</div>';
     else list.innerHTML=HIST_RANGE==='all'?'<div class="empty">مفيش نتايج بالاسم ده.<br>جرّب كلمة تانية.</div>':'<div class="empty">مفيش نتائج في الفترة دي.<br>جرّب «الكل».</div>';
@@ -2953,6 +2975,11 @@ function printResults(){
   meta.textContent=(S.name||'الطالب').trim()+' · '+subLabelNow()+' · '+ARDATE(Date.now())+' · '+
     cntPhrase(rows.length,'نتيجة واحدة','نتيجتين','نتائج','نتيجة');
   sheet.appendChild(meta);
+  if(HIST_LF){
+    const fl=document.createElement('p');fl.className='meta';fl.dir='auto';fl.style.unicodeBidi='isolate';
+    fl.textContent='الفلتر: درس '+histLessonName();
+    sheet.appendChild(fl);
+  }
   const tbl=document.createElement('table');
   const thead=document.createElement('thead'),hr=document.createElement('tr');
   ['التاريخ','الامتحان','النوع','الدرجة','النسبة'].forEach(t=>{const th=document.createElement('th');th.textContent=t;hr.appendChild(th);});
@@ -3357,7 +3384,8 @@ function renderHist(){
     'style="width:100%;box-sizing:border-box;padding:11px 13px;border-radius:13px;border:1px solid rgba(232,200,122,.18);background:rgba(255,255,255,.03);color:#f5f1e6;font-family:inherit;font-size:13px">'+
     '<div id="histChips" style="display:flex;gap:8px;flex-wrap:wrap"></div>'+
     '<div id="histRange" style="display:flex;gap:8px;flex-wrap:wrap"></div>'+
-    '<div id="histKind" style="display:flex;gap:8px;flex-wrap:wrap"></div>';
+    '<div id="histKind" style="display:flex;gap:8px;flex-wrap:wrap"></div>'+
+    '<div id="histLesson" style="display:flex;gap:8px;flex-wrap:wrap"></div>';
   const qEl=$('#histQ');qEl.value=HIST_Q;
   qEl.oninput=()=>{HIST_Q=qEl.value;renderHistRows();};
   const cb=$('#histChips');
@@ -3370,8 +3398,8 @@ function renderHist(){
   const rb=$('#histRange');
   if(rb){
     const nowMs=Date.now();
-    const nIn=ms=>S.attempts.filter(r=>r&&r.date&&r.date>=nowMs-ms).length;
-    [['all','الكل',S.attempts.length],['7','آخر ٧ أيام',nIn(7*86400000)],['30','آخر ٣٠ يوم',nIn(30*86400000)]].forEach(c=>{
+    const hb=histBase();const nIn=ms=>hb.filter(r=>r&&r.date&&r.date>=nowMs-ms).length;
+    [['all','الكل',hb.length],['7','آخر ٧ أيام',nIn(7*86400000)],['30','آخر ٣٠ يوم',nIn(30*86400000)]].forEach(c=>{
       const b=document.createElement('button');b.type='button';
       b.textContent=c[1]+' ('+ar(c[2])+')';
       b.style.cssText=histChipStyle(c[0]===HIST_RANGE);
@@ -3381,8 +3409,8 @@ function renderHist(){
   }
   const kb=$('#histKind');
   if(kb){
-    const nk=g=>S.attempts.filter(r=>r&&kindGroup(r)===g).length;
-    [['all','الكل',S.attempts.length],['lesson','دروس',nk('lesson')],['unit','وحدات',nk('unit')],
+    const hb=histBase();const nk=g=>hb.filter(r=>r&&kindGroup(r)===g).length;
+    [['all','الكل',hb.length],['lesson','دروس',nk('lesson')],['unit','وحدات',nk('unit')],
      ['final','شامل',nk('final')],['mist','أخطاء',nk('mist')],['quick','تحدي',nk('quick')]].forEach(c=>{
       const b=document.createElement('button');b.type='button';
       b.textContent=c[1]+' ('+ar(c[2])+')';
@@ -3391,11 +3419,27 @@ function renderHist(){
       kb.appendChild(b);
     });
   }
+  const lbx=$('#histLesson');
+  if(lbx){
+    const have=LESSONS.filter(l=>S.attempts.some(r=>r&&r.scope===l.key));
+    if(HIST_LF&&!have.some(l=>l.key===HIST_LF))HIST_LF='';
+    if(have.length>1){
+      const mkb=(label,val)=>{
+        const b=document.createElement('button');b.type='button';b.textContent=label;
+        b.dir='auto';b.style.unicodeBidi='isolate';
+        b.style.cssText=histChipStyle(HIST_LF===val)+'unicode-bidi:isolate;';
+        b.onclick=()=>{HIST_LF=val;renderHist();};
+        lbx.appendChild(b);
+      };
+      mkb('كل الدروس','');
+      have.forEach(l=>mkb(String(lessonLabels([l.title])[l.title]||l.title),l.key));
+    }else HIST_LF='';
+  }
   const clr=document.createElement('button');
   clr.type='button';clr.id='histClear';clr.textContent='امسح كل النتائج';
   clr.style.cssText='align-self:flex-start;margin-top:4px;padding:7px 12px;border-radius:999px;font-size:12px;cursor:pointer;font-family:inherit;border:1px solid rgba(255,120,120,.35);background:rgba(255,90,90,.06);color:#ff9a9a';
   clr.onclick=()=>{
-    if(!confirm('هل تريد مسح كل النتائج؟ مش هينفع ترجعها. دفتر الأخطاء هيفضل زي ما هو.'))return;
+    if(!confirm(HIST_LF?'ده هيمسح كل النتائج في كل الدروس ('+ar(S.attempts.length)+' نتيجة)، مش درس '+histLessonName()+' بس. مش هينفع ترجعها. دفتر الأخطاء هيفضل زي ما هو.':'هل تريد مسح كل النتائج؟ مش هينفع ترجعها. دفتر الأخطاء هيفضل زي ما هو.'))return;
     S.attempts=[];save();
     $('#histSub').textContent='لا محاولات بعد';
     renderHist();renderHome();
