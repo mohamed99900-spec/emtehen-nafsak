@@ -2088,6 +2088,13 @@ function renderResult(rec,auto){
     if(E&&E.qs&&E.qs.length){pc.style.display='';pc.textContent='اطبع تصحيح الامتحان';}
     else pc.style.display='none';
   }
+  if(!document.getElementById('resGridFix')){
+    const gs=document.createElement('style');gs.id='resGridFix';
+    gs.textContent='.resbtns{display:grid!important;grid-template-columns:1fr 1fr;gap:9px;width:100%;max-width:520px}'+
+      '.resbtns .btn,.resbtns .btn.ghost{flex:none!important;width:100%;min-width:0;white-space:normal;line-height:1.35;padding-inline:8px;font-size:14px;display:flex;align-items:center;justify-content:center;text-align:center}'+
+      '.resbtns #certBtn{grid-column:1/-1}';
+    document.head.appendChild(gs);
+  }
   /* the same correction sheet as shareable text: share sheet, else copy */
   let ps=$('#shareExamCorrection');
   if(!ps&&pc&&pc.parentNode){
