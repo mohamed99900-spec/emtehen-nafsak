@@ -3102,6 +3102,18 @@ function correctionText(){
   const idxs=revFilteredIndexes();
   if(!idxs.length)return '';
   if(revFilterMode()!=='all')out.push('الفلتر: '+revFilterLabel()+' — '+cntPhrase(idxs.length,'سؤال واحد','سؤالين','أسئلة','سؤالًا'));
+  if(new Set(idxs.map(i=>String(E.qs[i].lesson||''))).size>1){
+    const lk2=[...new Set(idxs.map(i=>String(E.qs[i].lesson||'')))];
+    const lab2=lessonLabels(lk2);
+    out.push('');
+    out.push('الدروس:');
+    lk2.forEach((k,n)=>out.push('\u2066'+ar(n+1)+' · '+(lab2[k]||k)+'\u2069'));
+    const gp2=new Map();
+    E.qs.forEach((q,i)=>{const k=String(q.lesson||'');if(!gp2.has(k))gp2.set(k,{n:0,ok:0});const g=gp2.get(k);g.n++;if(E.ans&&E.ans[i]===q.answer)g.ok++;});
+    const br2=[...gp2.entries()].map(([k,g])=>({k:lab2[k]||k,n:g.n,ok:g.ok,pct:Math.round(g.ok/g.n*100)})).sort((a,b)=>a.pct-b.pct||a.k.localeCompare(b.k));
+    out.push('نتيجتك في كل درس:');
+    br2.forEach(r=>out.push('\u2066'+r.k+' — '+ar(r.ok)+' من '+ar(r.n)+' · '+ar(r.pct)+'٪'+'\u2069'));
+  }
   const multiLesson=new Set(idxs.map(i=>String(E.qs[i].lesson||''))).size>1;
   const lk=[...new Set(idxs.map(i=>String(E.qs[i].lesson||'')))];
   idxs.forEach(i=>{
