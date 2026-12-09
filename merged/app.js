@@ -2432,7 +2432,7 @@ function printMistCards(pool,title,sub){
   wrap.style.cssText='display:flex;flex-wrap:wrap;gap:8px';
   pool.forEach(q=>{
     const c=document.createElement('div');
-    c.style.cssText='width:48%;box-sizing:border-box;border:1px dashed #9a9a9a;border-radius:8px;padding:8px 10px;font-size:11.5px;line-height:1.7;color:#111';
+    c.style.cssText='width:48%;box-sizing:border-box;border:1px dashed #9a9a9a;border-radius:8px;padding:8px 10px;font-size:11.5px;line-height:1.7;color:#111;break-inside:avoid;page-break-inside:avoid';
     const les=document.createElement('div');
     les.style.cssText='font-size:10.5px;color:#666;margin:0 0 4px;unicode-bidi:isolate';
     les.dir='auto';
