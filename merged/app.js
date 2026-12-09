@@ -2302,8 +2302,10 @@ function paintCert(cv,rec,scale){
   g.scale(scale,scale);
   drawCert(g,rec);
 }
+let CERT_BACK='result';
 function showCert(rec){
   if(!rec||pctOf(rec)<70){return;}
+  CERT_BACK=(document.body.dataset.scr==='history')?'history':'result';
   CERT=rec;
   $('#certBox').innerHTML='<canvas id="certCv" class="certcv" width="'+Math.round(CERTW*CERTX)+'" height="'+Math.round(CERTH*CERTX)+'"></canvas>';
   const cv=$('#certCv');
@@ -2313,7 +2315,7 @@ function showCert(rec){
   }
   go('cert');
 }
-$('#certBack').onclick=()=>go('result');
+$('#certBack').onclick=()=>go(CERT_BACK);
 $('#certHome').onclick=()=>{renderHome();go('home');};
 $('#dlBtn').onclick=()=>{
   try{
