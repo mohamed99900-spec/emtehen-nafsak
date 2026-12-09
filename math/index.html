@@ -734,7 +734,7 @@ function fcNext(knew){
   FCI++;FCREV=false;fcRender();
 }
 function openCards(deck){
-  FCDECK=(deck&&deck.length?deck:mistPool()).slice().sort(()=>Math.random()-0.5).slice(0,30);
+  FCDECK=(deck&&deck.length?deck:mistPool().filter(q=>!mistLF||q.lesson===mistLF)).slice().sort(()=>Math.random()-0.5).slice(0,30);
   FCI=0;FCREV=false;
   let ov=$('#fcOv');
   if(!ov){
@@ -1476,6 +1476,8 @@ function mistLessonList(host){
 function mistLessonFill(box,groups){
   box.textContent='';
   const fg=mistLF?groups.filter(g=>String(g[0])===mistLF):groups.slice();
+  const _cb=document.getElementById('mistClear');
+  if(_cb)_cb.textContent=mistLF?'امسح أخطاء الدرس ده':'امسح دفتر الأخطاء';
   if(groups.length>1){
     const cw=document.createElement('div');
     cw.id='mistChips';cw.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin:0 0 4px';
@@ -1487,7 +1489,8 @@ function mistLessonFill(box,groups){
       return b;
     };
     cw.appendChild(mk('كل الدروس',''));
-    groups.forEach(g=>{const k=String(g[0]);cw.appendChild(mk(String(lessonLabels([k])[k]||k),k));});
+    const _ord=k=>{const l=LESSONS.find(x=>x.title===k);return l?LESSONS.indexOf(l):999;};
+    groups.slice().sort((a,b)=>_ord(String(a[0]))-_ord(String(b[0]))).forEach(g=>{const k=String(g[0]);cw.appendChild(mk(String(lessonLabels([k])[k]||k),k));});
     box.appendChild(cw);
   }
   const q=(window.__mistQ||'').trim().toLowerCase();
@@ -1711,14 +1714,17 @@ function renderHome(){
   // mistakes notebook card
   const mc=$('#mistCard');
   if(mc){
-    const mn=mistPool().length, mb=bestOf('mistakes');
+    const mn=mistPool().filter(q=>!mistLF||q.lesson===mistLF).length, mb=bestOf('mistakes');
     if(!mn){mc.innerHTML='';}
     else{
       mc.innerHTML=`<div class="card unit open"><div class="head" id="mistGo"><div class="dot"></div>
-        <div class="t"><h3>أخطائي</h3><p>${ar(mn)} سؤالًا غلطت فيه${mb!==null?' · أفضل نتيجة '+ar(mb)+'٪':''}</p></div>
+        <div class="t"><h3>أخطائي</h3><p>${cntPhrase(mn,'سؤال واحد','سؤالين','أسئلة','سؤالًا')} غلطت فيه${mb!==null?' · أفضل نتيجة '+ar(mb)+'٪':''}</p></div>
         <div class="badge">${mb!==null?ar(mb)+'٪':'ذاكرها'}</div></div>`+mistAgeLine()+mistUnitLine()+
         `<div style="padding:0 14px 12px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="mistCards" style="padding:6px 11px;border-radius:999px;font-size:12px;cursor:pointer;font-family:inherit;border:1px solid rgba(232,200,122,.45);background:rgba(232,200,122,.10);color:#f7e7a8">بطاقات الأخطاء</button><button type="button" id="mistClear" style="padding:6px 11px;border-radius:999px;font-size:12px;cursor:pointer;font-family:inherit;border:1px solid rgba(255,120,120,.35);background:rgba(255,90,90,.06);color:#ff9a9a">امسح دفتر الأخطاء</button></div></div>`;
-      $('#mistGo').onclick=()=>startExam('mistakes');
+      $('#mistGo').onclick=()=>{
+        if(mistLF){const _l=LESSONS.find(x=>x.title===mistLF);if(_l){startExam('mistakes:'+_l.key,_l);return;}}
+        startExam('mistakes');
+      };
       $('#mistCards').onclick=(ev)=>{ev.stopPropagation();openCards();};
       mistLessonList(mc);
       hardMistList(mc);
@@ -1848,8 +1854,17 @@ function renderHome(){
 
       $('#mistClear').onclick=(ev)=>{
         ev.stopPropagation();
-        if(!confirm('هل تريد مسح دفتر الأخطاء؟ الأسئلة اللي غلطت فيها هتتشال كلها، والنتايج هتفضل زي ما هي.'))return;
-        mistSave({});mistTsSave({});renderHome();
+        const lab=mistLF?String(lessonLabels([mistLF])[mistLF]||mistLF):'';
+        const msg=mistLF
+          ?'هتمسح أخطاء درس '+lab+' بس. باقي الدروس هتفضل زي ما هي، والنتايج مش هتتغير. تكمل؟'
+          :'هتمسح كل دفتر الأخطاء (كل الدروس). الأسئلة اللي غلطت فيها هتتشال كلها، والنتايج هتفضل زي ما هي. تكمل؟';
+        if(!confirm(msg))return;
+        if(mistLF){
+          const m=mistAll(),ts=mistTsAll();
+          mistPool().filter(q=>q.lesson===mistLF).forEach(q=>{delete m[q.id];delete ts[q.id];});
+          mistSave(m);mistTsSave(ts);
+        }else{mistSave({});mistTsSave({});}
+        renderHome();
       };
     }
   }
