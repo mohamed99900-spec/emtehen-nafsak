@@ -1140,7 +1140,7 @@ function printWeek(){
   facts.forEach(f=>{
     const tr=document.createElement('tr');
     const c1=document.createElement('td');c1.textContent=f[0];c1.style.fontWeight='700';c1.style.width='45%';
-    const c2=document.createElement('td');c2.textContent=f[1];
+    const c2=document.createElement('td');c2.dir='auto';c2.style.unicodeBidi='isolate';c2.textContent=f[1];
     tr.appendChild(c1);tr.appendChild(c2);fb.appendChild(tr);
   });
   ft.appendChild(fb);sheet.appendChild(ft);
@@ -1154,7 +1154,7 @@ function printWeek(){
   rows.slice().sort((a,b)=>b.date-a.date).forEach(r=>{
     const tr=document.createElement('tr');
     [ARDATE(r.date),String(r.title||''),ar(r.score)+' من '+ar(r.total),ar(pctOf(r))+'٪'].forEach(v=>{
-      const td=document.createElement('td');td.textContent=v;tr.appendChild(td);
+      const td=document.createElement('td');td.dir='auto';td.style.unicodeBidi='isolate';td.textContent=v;tr.appendChild(td);
     });
     tb.appendChild(tr);
   });
@@ -2855,7 +2855,7 @@ function printResults(){
   rows.forEach(r=>{
     const tr=document.createElement('tr');
     [ARDATE(r.date),r.title,examKind(r),ar(r.score)+' من '+ar(r.total),ar(pctOf(r))+'٪'].forEach(v=>{
-      const td=document.createElement('td');td.textContent=v;tr.appendChild(td);
+      const td=document.createElement('td');td.dir='auto';td.style.unicodeBidi='isolate';td.textContent=v;tr.appendChild(td);
     });
     tb.appendChild(tr);
   });
@@ -2898,7 +2898,7 @@ function printMistakes(){
   pool.forEach(q=>{
     const tr=document.createElement('tr');
     [lrmIf(q.lesson),lrmIf(q.stem||''),lrmIf((q.options||[])[q.answer]||''),ar(m[q.id]||1)].forEach(v=>{
-      const td=document.createElement('td');td.dir='auto';td.textContent=v;tr.appendChild(td);
+      const td=document.createElement('td');td.dir='auto';td.style.unicodeBidi='isolate';td.textContent=v;tr.appendChild(td);
     });
     tb.appendChild(tr);
   });
