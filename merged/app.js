@@ -2536,16 +2536,27 @@ function correctionText(){
   const idxs=revFilteredIndexes();
   if(!idxs.length)return '';
   if(revFilterMode()!=='all')out.push('الفلتر: '+revFilterLabel()+' — '+cntPhrase(idxs.length,'سؤال واحد','سؤالين','أسئلة','سؤالًا'));
+  const multiLesson=new Set(idxs.map(i=>String(E.qs[i].lesson||''))).size>1;
   idxs.forEach(i=>{
     const q=E.qs[i];
     const ai=(E.ans&&E.ans[i]>=0)?E.ans[i]:-1;
     const ok=ai===q.answer;
     out.push('');
     out.push(ar(i+1)+') '+String(q.stem||'').trim()+' '+(ok?'✓':'✗'));
+    if(multiLesson)out.push('   الدرس: '+String(q.lesson||''));
     out.push('   إجابتك: '+(ai>=0?String(((q.options||[])[ai])||'—'):'—'));
     if(!ok)out.push('   الصح: '+String(((q.options||[])[q.answer])||'—'));
   });
   return out.join('\n');
+}
+/* "Lesson 1 · Social Media and Self-Image" -> "Lesson 1"; "الدرس ١: نص ..." -> "الدرس ١" */
+function shortLesson(t){
+  const s=String(t||'');
+  const i=s.indexOf('·');
+  if(i>0)return s.slice(0,i).trim();
+  const j=s.indexOf(':');
+  if(j>0)return s.slice(0,j).trim();
+  return s;
 }
 function printExamCorrection(){
   if(!E||!E.qs||!E.qs.length)return false;
@@ -2563,10 +2574,17 @@ function printExamCorrection(){
   sheet.appendChild(meta);
   const idxs=revFilteredIndexes();
   if(!idxs.length)return false;
+  const multiLesson=new Set(idxs.map(i=>String(E.qs[i].lesson||''))).size>1;
   if(revFilterMode()!=='all'){
     const fl=document.createElement('p');fl.className='meta';fl.style.marginTop='-6px';
     fl.textContent='الفلتر: '+revFilterLabel()+' — '+cntPhrase(idxs.length,'سؤال واحد','سؤالين','أسئلة','سؤالًا');
     sheet.appendChild(fl);
+  }
+  if(multiLesson){
+    const lg=document.createElement('p');lg.className='meta';lg.style.marginTop='-6px';
+    lg.dir='auto';lg.style.unicodeBidi='isolate';
+    lg.textContent='الدروس: '+[...new Set(idxs.map(i=>String(E.qs[i].lesson||'')))].join(' | ');
+    sheet.appendChild(lg);
   }
   const tbl=document.createElement('table');
   const th=document.createElement('thead');
@@ -2574,16 +2592,18 @@ function printExamCorrection(){
      sheet still says which exam, whose, and the score it came from */
   const capr=document.createElement('tr');
   const capc=document.createElement('th');
-  capc.colSpan=5;capc.dir='auto';
+  capc.colSpan=multiLesson?6:5;capc.dir='auto';
   capc.style.cssText='background:#fff;text-align:right;font-weight:700;font-size:11.5px;padding:4px 8px;unicode-bidi:isolate';
   capc.textContent=String(E.title||'')+' · '+(S.name||'الطالب').trim()+' · '+ar(score)+' من '+ar(total)+
     ' · '+ar(total?Math.round(score/total*100):0)+'٪';
   capr.appendChild(capc);th.appendChild(capr);
   const thr=document.createElement('tr');
-  ['#','السؤال','إجابتك','الإجابة الصحيحة',''].forEach((t,i)=>{
+  const headCols=multiLesson?['#','الدرس','السؤال','إجابتك','الإجابة الصحيحة','']:['#','السؤال','إجابتك','الإجابة الصحيحة',''];
+  headCols.forEach((t,i)=>{
     const c=document.createElement('th');c.textContent=t;
     if(i===0)c.style.width='30px';
-    if(i===4)c.style.width='30px';
+    if(i===headCols.length-1)c.style.width='30px';
+    if(multiLesson&&i===1){c.style.width='66px';c.style.fontSize='11px';}
     thr.appendChild(c);
   });
   th.appendChild(thr);tbl.appendChild(th);
@@ -2597,6 +2617,7 @@ function printExamCorrection(){
       if(dirAuto){td.dir='auto';td.style.unicodeBidi='isolate';}
       td.textContent=txt;return td;};
     tr.appendChild(cell(ar(i+1)));
+    if(multiLesson)tr.appendChild(cell(shortLesson(q.lesson),true));
     tr.appendChild(cell(String(q.stem||''),true));
     const ai=(E.ans&&E.ans[i]>=0)?E.ans[i]:-1;
     tr.appendChild(cell(ai>=0?String(((q.options||[])[ai])||'—'):'—',true));
