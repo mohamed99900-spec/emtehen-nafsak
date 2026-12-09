@@ -1945,7 +1945,12 @@ function renderResult(rec,auto){
       nm.dir='auto';nm.style.unicodeBidi='isolate';nm.textContent=r.k;
       const sc=document.createElement('b');
       sc.style.color=r.pct>=70?'var(--ok)':'var(--warn)';
-      sc.textContent=ar(r.ok)+' من '+ar(r.n)+' · '+ar(r.pct)+'٪';
+      sc.style.cssText+=';display:flex;gap:12px;align-items:baseline;white-space:nowrap';
+      const lsCnt=document.createElement('span');lsCnt.dir='rtl';lsCnt.style.cssText='unicode-bidi:isolate;font-weight:500;opacity:.85';
+      lsCnt.textContent=ar(r.ok)+' من '+ar(r.n);
+      const lsPct=document.createElement('span');lsPct.dir='rtl';lsPct.style.cssText='unicode-bidi:isolate;min-width:3.2em;text-align:end';
+      lsPct.textContent=ar(r.pct)+'٪';
+      sc.appendChild(lsCnt);sc.appendChild(lsPct);
       line.appendChild(nm);line.appendChild(sc);
       card.appendChild(line);
     });
