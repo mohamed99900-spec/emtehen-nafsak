@@ -3079,11 +3079,13 @@ function correctionText(){
 /* "Lesson 1 · Social Media and Self-Image" -> "Lesson 1"; "الدرس ١: نص ..." -> "الدرس ١" */
 function shortLesson(t){
   const s=String(t||'');
-  const i=s.indexOf('·');
-  if(i>0)return s.slice(0,i).trim();
-  const j=s.indexOf(':');
-  if(j>0)return s.slice(0,j).trim();
-  return s;
+  const i=s.indexOf('·'), j=s.indexOf(':');
+  let head=s;
+  if(i>0)head=s.slice(0,i).trim();
+  else if(j>0)head=s.slice(0,j).trim();
+  const m=head.match(/^(?:Lesson|Unit)\s*(\d+)/i);
+  if(m)return 'L'+m[1];
+  return head;
 }
 function printExamCorrection(){
   if(!E||!E.qs||!E.qs.length)return false;
@@ -3109,11 +3111,16 @@ function printExamCorrection(){
   }
   if(multiLesson){
     const lg=document.createElement('p');lg.className='meta';lg.style.marginTop='-6px';
-    lg.dir='auto';lg.style.unicodeBidi='isolate';
+    lg.dir='auto';lg.style.unicodeBidi='isolate';lg.style.margin='0 0 6px';
     lg.textContent='الدروس: '+[...new Set(idxs.map(i=>String(E.qs[i].lesson||'')))].join(' | ');
     sheet.appendChild(lg);
   }
   const tbl=document.createElement('table');
+  tbl.style.tableLayout='fixed';tbl.style.width='100%';
+  const cg=document.createElement('colgroup');
+  const colW=multiLesson?['24px','40px','44%','17%','17%','22px']:['28px','52%','22%','22%','24px'];
+  colW.forEach(w=>{const col=document.createElement('col');col.style.width=w;cg.appendChild(col);});
+  tbl.appendChild(cg);
   const th=document.createElement('thead');
   /* a caption row inside thead: it repeats on every printed page, so a loose
      sheet still says which exam, whose, and the score it came from */
@@ -3128,9 +3135,7 @@ function printExamCorrection(){
   const headCols=multiLesson?['#','الدرس','السؤال','إجابتك','الإجابة الصحيحة','']:['#','السؤال','إجابتك','الإجابة الصحيحة',''];
   headCols.forEach((t,i)=>{
     const c=document.createElement('th');c.textContent=t;
-    if(i===0)c.style.width='30px';
-    if(i===headCols.length-1)c.style.width='30px';
-    if(multiLesson&&i===1){c.style.width='66px';c.style.fontSize='11px';}
+    if(multiLesson&&i===1)c.style.fontSize='11px';
     thr.appendChild(c);
   });
   th.appendChild(thr);tbl.appendChild(th);
