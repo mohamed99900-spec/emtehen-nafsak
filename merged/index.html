@@ -1750,6 +1750,12 @@ function renderHome(){
         tbtn.textContent='امتحان غلطات النهاردة ('+ar(todayN)+')';
         tbtn.onclick=(ev)=>{ev.stopPropagation();startExam('todaymist');};
         if(barM)barM.appendChild(tbtn);
+        const tcbtn=document.createElement('button');
+        tcbtn.type='button';tcbtn.id='mistTodayCards';
+        tcbtn.style.cssText='padding:6px 11px;border-radius:999px;font-size:12px;cursor:pointer;font-family:inherit;border:1px solid rgba(232,200,122,.45);background:rgba(232,200,122,.10);color:#f7e7a8;unicode-bidi:plaintext';
+        tcbtn.textContent='بطاقات غلطات النهاردة';
+        tcbtn.onclick=(ev)=>{ev.stopPropagation();openCards(todayMistPool());};
+        if(barM)barM.appendChild(tcbtn);
       }
   const ob3=document.createElement('button');
   ob3.type='button';ob3.id='mistCsv';
