@@ -3007,14 +3007,25 @@ function histSumLine(rows){
   sm.style.display='';
   sm.textContent='بتعرض '+cntPhrase(rows.length,'محاولة واحدة','محاولتين','محاولات','محاولة')+' في درس '+histLessonName()+' · أفضل نتيجة '+ar(best)+'٪ · المتوسط '+ar(avg)+'٪';
 }
+function histResetAll(){
+  HIST_Q='';HIST_RANGE='all';HIST_KIND='all';HIST_LF='';
+  LS.set('imt_hrange','all');LS.set('imt_hkind','all');
+  renderHist();
+}
 function renderHistRows(){
   const list=$('#histList');if(!list)return;
   list.innerHTML='';
   const rows=histRows();
   histSumLine(rows);
   if(!rows.length){
-    if(HIST_KIND!=='all')list.innerHTML='<div class="empty">مفيش نتايج من النوع ده.<br>جرّب «الكل».</div>';
-    else list.innerHTML=HIST_RANGE==='all'?'<div class="empty">مفيش نتايج بالاسم ده.<br>جرّب كلمة تانية.</div>':'<div class="empty">مفيش نتائج في الفترة دي.<br>جرّب «الكل».</div>';
+    const act=[];
+    if(HIST_Q.trim())act.push('البحث');
+    if(HIST_RANGE!=='all')act.push('الفترة');
+    if(HIST_KIND!=='all')act.push('النوع');
+    if(HIST_LF)act.push('الدرس');
+    list.innerHTML='<div class="empty">مفيش نتايج بالفلاتر دي'+(act.length?' ('+act.join(' + ')+')':'')+'.<br><button type="button" id="histResetBtn" class="btn sm ghost" style="margin-top:10px">رجّع كل الفلاتر</button></div>';
+    const rb=document.getElementById('histResetBtn');
+    if(rb)rb.onclick=histResetAll;
     return;
   }
   rows.forEach(r=>{
