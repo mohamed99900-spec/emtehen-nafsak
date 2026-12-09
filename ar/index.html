@@ -1291,6 +1291,22 @@ function bestTime(){
   if(!best)return '';
   return '<p style="margin:8px 0 0;font-size:12.5px;color:#a3a196;unicode-bidi:plaintext">أحسن وقت لمذاكرتك: <b style="color:#e8c87a">'+best.label+'</b> (متوسط '+ar(Math.round(best.avg))+'٪)</p>';
 }
+/* the mix of exam kinds in the last seven days: real attempts only, nothing guessed */
+function weekKinds(){
+  const from=Date.now()-7*24*3600*1000;
+  const rows=(S.attempts||[]).filter(a=>a&&a.date&&a.date>=from&&a.total>0);
+  if(!rows.length)return '';
+  const n=g=>rows.filter(r=>kindGroup(r)===g).length;
+  const parts=[];
+  const L=n('lesson'),U=n('unit'),F=n('final'),M=n('mist'),Q=n('quick');
+  if(L)parts.push(cntPhrase(L,'امتحان درس واحد','امتحانين دروس','امتحانات دروس','امتحان درس'));
+  if(U)parts.push(cntPhrase(U,'امتحان وحدة واحد','امتحانين وحدة','امتحانات وحدات','امتحان وحدة'));
+  if(F)parts.push(cntPhrase(F,'امتحان شامل واحد','امتحانين شاملين','امتحانات شاملة','امتحان شامل'));
+  if(M)parts.push(cntPhrase(M,'امتحان أخطاء واحد','امتحانين أخطاء','امتحانات أخطاء','امتحان أخطاء'));
+  if(Q)parts.push(cntPhrase(Q,'تحدي واحد','تحديين','تحديات','تحدي'));
+  if(!parts.length)return '';
+  return '<p style="margin:8px 0 0;font-size:12.5px;color:#a3a196;unicode-bidi:plaintext">أنواع الأسبوع: <b style="color:#e8c87a">'+parts.join(' · ')+'</b></p>';
+}
 /* one question a day: the same question all day, a different one tomorrow */
 function dayQKey(){return 'imt_dq_'+((typeof ACTIVE!=='undefined'&&ACTIVE)?ACTIVE:'');}
 function dayQPick(){
@@ -1342,7 +1358,7 @@ function renderWeek(){
   if(!wc){wc=document.createElement('div');wc.id='weekCard';pc.parentNode.insertBefore(wc,pc);}
   const w=weekStats();
   if(!w.n){
-    wc.innerHTML='<div class="card pad"><h3 style="margin:0 0 6px">آخر ٧ أيام</h3><p style="margin:0;color:#a3a196;font-size:13px;line-height:1.8">لسه مفيش امتحانات في آخر أسبوع — ابدأ بدرس واحد النهاردة.</p>'+dayGoal()+dayStudy()+weekGoal()+subGoalLine()+monthLine()+bestTime()+weekCompare()+weekShare()+'<div id="weakUnit" style="margin-top:10px"></div></div>';
+    wc.innerHTML='<div class="card pad"><h3 style="margin:0 0 6px">آخر ٧ أيام</h3><p style="margin:0;color:#a3a196;font-size:13px;line-height:1.8">لسه مفيش امتحانات في آخر أسبوع — ابدأ بدرس واحد النهاردة.</p>'+dayGoal()+dayStudy()+weekGoal()+subGoalLine()+monthLine()+bestTime()+weekCompare()+weekKinds()+weekShare()+'<div id="weakUnit" style="margin-top:10px"></div></div>';
     wireWeekShare();renderWeakUnit();
     return;
   }
@@ -1350,7 +1366,7 @@ function renderWeek(){
     '<div class="stat"><div class="v">'+ar(w.n)+'</div><div class="k">امتحان</div></div>'+
     '<div class="stat"><div class="v">'+ar(w.avg)+'٪</div><div class="k">متوسط النتيجة</div></div>'+
     '<div class="stat"><div class="v">'+ar(w.days)+' من ٧</div><div class="k">أيام مذاكرة</div></div></div>'+
-    '<p style="margin:10px 0 0;font-size:12.5px;color:#e8c87a">'+streakText(streakDays())+'</p>'+dayGoal()+dayStudy()+weekGoal()+subGoalLine()+monthLine()+bestTime()+weekCompare()+weekShare()+'<div id="weakUnit" style="margin-top:10px"></div></div>';
+    '<p style="margin:10px 0 0;font-size:12.5px;color:#e8c87a">'+streakText(streakDays())+'</p>'+dayGoal()+dayStudy()+weekGoal()+subGoalLine()+monthLine()+bestTime()+weekCompare()+weekKinds()+weekShare()+'<div id="weakUnit" style="margin-top:10px"></div></div>';
   wireWeekShare();renderWeakUnit();
 }
 
