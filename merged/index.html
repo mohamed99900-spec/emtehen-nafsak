@@ -2864,12 +2864,16 @@ function dlFlash(m){
 }
 /* share the certificate itself: the picture when the phone can take a file,
    otherwise the same text the result screen shares */
+function certShareDone(e,rec,flash){
+  if(e&&e.name==='AbortError')return;
+  try{shareCopy(shareText(rec));flash('اتنسخت ✓');}catch(x){}
+}
 $('#certShare').onclick=()=>{
   const rec=CERT||S.attempts[0];if(!rec)return;
   const b=$('#certShare');
   const flash=m=>{if(!b._t0)b._t0=b.textContent;b.textContent=m;clearTimeout(b._t);b._t=setTimeout(()=>{b.textContent=b._t0;},2400);};
   const asText=()=>{
-    try{if(navigator.share){navigator.share({text:shareText(rec)}).catch(()=>{});return;}}catch(e){}
+    try{if(navigator.share){navigator.share({text:shareText(rec)}).then(()=>flash('اتشاركت ✓')).catch(e=>{certShareDone(e,rec,flash);});return;}}catch(e){}
     shareCopy(shareText(rec));flash('اتنسخت ✓');
   };
   try{
@@ -2881,7 +2885,7 @@ $('#certShare').onclick=()=>{
       let f=null;
       try{f=new File([blob],'شهادة-'+(rec.serial||'')+'.png',{type:'image/png'});}catch(e){}
       if(f&&navigator.canShare&&navigator.canShare({files:[f]})){
-        navigator.share({files:[f],text:shareText(rec)}).catch(()=>{});
+        navigator.share({files:[f],text:shareText(rec)}).then(()=>flash('اتشاركت ✓')).catch(e=>{certShareDone(e,rec,flash);});
         return;
       }
       asText();
