@@ -1088,6 +1088,8 @@ function weekSummaryText(){
   if(st>0)lines.push(streakText(st));
   const dat=weekCompareData();
   if(dat)lines.push('الأسبوع ده '+weekCompareWords(dat.d)+' · '+weekCompareCounts(dat));
+  const kp=weekKindsParts();
+  if(kp.length)lines.push('أنواع الأسبوع: '+kp.join(' · '));
   if(/^https?:/.test(location.protocol))lines.push(location.origin);
   return lines.join('\n');
 }
@@ -1120,6 +1122,8 @@ function printWeek(){
   if(st>0)facts.push(['سلسلة المذاكرة',cntPhrase(st,'يوم واحد','يومين','أيام','يوم')+' ورا بعض']);
   const dat=weekCompareData();
   if(dat)facts.push(['مقارنة بالأسبوع اللي فات',weekCompareWords(dat.d)+' · '+weekCompareCounts(dat)]);
+  const kp=weekKindsParts();
+  if(kp.length)facts.push(['أنواع الأسبوع',kp.join(' · ')]);
   const ft=document.createElement('table');
   const fb=document.createElement('tbody');
   facts.forEach(f=>{
@@ -1363,11 +1367,12 @@ function bestTime(){
   if(!best)return '';
   return '<p style="margin:8px 0 0;font-size:12.5px;color:#a3a196;unicode-bidi:plaintext">أحسن وقت لمذاكرتك: <b style="color:#e8c87a">'+best.label+'</b> (متوسط '+ar(Math.round(best.avg))+'٪)</p>';
 }
-/* the mix of exam kinds in the last seven days: real attempts only, nothing guessed */
-function weekKinds(){
+/* the mix of exam kinds in the last seven days: real attempts only, nothing guessed.
+   One source for the card, the share text and the printed sheet. */
+function weekKindsParts(){
   const from=Date.now()-7*24*3600*1000;
   const rows=(S.attempts||[]).filter(a=>a&&a.date&&a.date>=from&&a.total>0);
-  if(!rows.length)return '';
+  if(!rows.length)return [];
   const n=g=>rows.filter(r=>kindGroup(r)===g).length;
   const parts=[];
   const L=n('lesson'),U=n('unit'),F=n('final'),M=n('mist'),Q=n('quick');
@@ -1376,6 +1381,10 @@ function weekKinds(){
   if(F)parts.push(cntPhrase(F,'امتحان شامل واحد','امتحانين شاملين','امتحانات شاملة','امتحان شامل'));
   if(M)parts.push(cntPhrase(M,'امتحان أخطاء واحد','امتحانين أخطاء','امتحانات أخطاء','امتحان أخطاء'));
   if(Q)parts.push(cntPhrase(Q,'تحدي واحد','تحديين','تحديات','تحدي'));
+  return parts;
+}
+function weekKinds(){
+  const parts=weekKindsParts();
   if(!parts.length)return '';
   return '<p style="margin:8px 0 0;font-size:12.5px;color:#a3a196;unicode-bidi:plaintext">أنواع الأسبوع: <b style="color:#e8c87a">'+parts.join(' · ')+'</b></p>';
 }
