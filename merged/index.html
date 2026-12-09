@@ -3501,17 +3501,25 @@ function renderHist(){
     const have=LESSONS.filter(l=>S.attempts.some(r=>r&&r.scope===l.key));
     if(HIST_LF&&!have.some(l=>l.key===HIST_LF))HIST_LF='';
     if(have.length>1){
-      const mkb=(label,val)=>{
-        const b=document.createElement('button');b.type='button';b.textContent=label;
+      const keep=HIST_LF;HIST_LF='';const othr=histRows();HIST_LF=keep;
+      const mkb=(label,val,cnt)=>{
+        const b=document.createElement('button');b.type='button';
+        b.textContent=label+' ('+ar(cnt)+')';
         b.dir='auto';b.style.unicodeBidi='isolate';
-        b.style.cssText=histChipStyle(HIST_LF===val)+'unicode-bidi:isolate;';
+        b.style.cssText=histChipStyle(HIST_LF===val)+'unicode-bidi:isolate;max-width:100%;font-size:11.5px;padding:5px 10px;'+(cnt===0&&HIST_LF!==val?'opacity:.45;':'');
         b.onclick=()=>{HIST_LF=val;renderHist();};
         lbx.appendChild(b);
       };
-      mkb('كل الدروس','');
-      have.forEach(l=>mkb(String(lessonLabels([l.title])[l.title]||l.title),l.key));
+      mkb('كل الدروس','',othr.length);
+      have.forEach(l=>mkb(String(lessonLabels([l.title])[l.title]||l.title),l.key,othr.filter(r=>r&&r.scope===l.key).length));
     }else HIST_LF='';
   }
+  [['histChips','الترتيب'],['histRange','الفترة'],['histKind','النوع'],['histLesson','الدرس']].forEach(a=>{
+    const el=document.getElementById(a[0]);if(!el||!el.children.length)return;
+    const t=document.createElement('div');t.className='histRowLbl';t.textContent=a[1];
+    t.style.cssText='font-size:11px;color:var(--muted);margin:2px 2px -4px;';
+    el.parentNode.insertBefore(t,el);
+  });
   const clr=document.createElement('button');
   clr.type='button';clr.id='histClear';clr.textContent='امسح كل النتائج';
   clr.style.cssText='align-self:flex-start;margin-top:4px;padding:7px 12px;border-radius:999px;font-size:12px;cursor:pointer;font-family:inherit;border:1px solid rgba(255,120,120,.35);background:rgba(255,90,90,.06);color:#ff9a9a';
