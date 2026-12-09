@@ -2871,7 +2871,8 @@ function printMistakes(){
   window.print();
   return true;
 }
-/* today's mistakes as cut-out flashcards on paper: question first, the answer under it */
+/* today's mistakes as cut-out flashcards on paper: question first, the answer under it.
+   Every line is its own isolated run so English and Arabic each keep their own direction. */
 function printTodayCards(){
   const pool=todayMistPool();
   if(!pool.length)return false;
@@ -2888,14 +2889,30 @@ function printTodayCards(){
     const c=document.createElement('div');
     c.style.cssText='width:48%;box-sizing:border-box;border:1px dashed #9a9a9a;border-radius:8px;padding:8px 10px;font-size:11.5px;line-height:1.7;color:#111';
     const les=document.createElement('div');
-    les.style.cssText='font-size:10.5px;color:#666;margin:0 0 4px';
-    les.textContent=lrmIf(q.lesson);
+    les.style.cssText='font-size:10.5px;color:#666;margin:0 0 4px;unicode-bidi:isolate';
+    les.dir='auto';
+    les.textContent=q.lesson||'';
     const st=document.createElement('div');
-    st.style.cssText='font-weight:700';
-    st.textContent=lrmIf(q.stem||'');
+    st.style.cssText='font-weight:700;unicode-bidi:isolate';
+    st.dir='auto';
+    /* the blanks get their own LTR island so they never jump to the wrong end of the line */
+    String(q.stem||'').split(/(_{2,})/).forEach(part=>{
+      if(!part)return;
+      if(/^_{2,}$/.test(part)){
+        const b=document.createElement('span');
+        b.dir='ltr';b.style.unicodeBidi='isolate';
+        b.textContent=part;st.appendChild(b);
+      }else{
+        st.appendChild(document.createTextNode(part));
+      }
+    });
     const an=document.createElement('div');
-    an.style.cssText='margin-top:6px;color:#0a6b2f';
-    an.textContent='الإجابة: '+lrmIf((q.options||[])[q.answer]||'');
+    an.style.cssText='margin-top:6px;color:#0a6b2f;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-start';
+    const lab=document.createElement('span');lab.textContent='الإجابة:';
+    const val=document.createElement('span');
+    val.dir='auto';val.style.unicodeBidi='isolate';val.style.fontWeight='700';
+    val.textContent=String((q.options||[])[q.answer]||'');
+    an.appendChild(lab);an.appendChild(val);
     c.appendChild(les);c.appendChild(st);c.appendChild(an);
     wrap.appendChild(c);
   });
