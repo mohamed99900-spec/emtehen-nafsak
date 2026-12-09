@@ -2773,12 +2773,18 @@ $('#dlBtn').onclick=()=>{
     const cv=document.createElement('canvas');
     paintCert(cv,rec,2);
     const a=document.createElement('a');
-    a.download='شهادة-'+rec.serial+'.png';
+    a.download='شهادة-'+(rec.serial||rec.date||'امتحن-نفسك')+'.png';
     a.href=cv.toDataURL('image/png');a.click();
+    dlFlash('اتحمّلت ✓');
   }catch(e){
-    const b=$('#dlBtn');b.textContent='التنزيل غير متاح هنا — افتح الملف في المتصفح';
+    dlFlash('التنزيل غير متاح هنا — افتح الملف في المتصفح');
   }
 };
+function dlFlash(m){
+  const b=$('#dlBtn');if(!b)return;
+  if(!b._t0)b._t0=b.textContent;
+  b.textContent=m;clearTimeout(b._t);b._t=setTimeout(()=>{b.textContent=b._t0;},2600);
+}
 /* share the certificate itself: the picture when the phone can take a file,
    otherwise the same text the result screen shares */
 $('#certShare').onclick=()=>{
