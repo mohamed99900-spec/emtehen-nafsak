@@ -2487,6 +2487,9 @@ function histResetAll(){
   LS.set('imt_hrange','all');LS.set('imt_hkind','all');
   renderHist();
 }
+function histTitleHtml(t){
+  return String(t).replace(/([^\s<>&;-]+(?:-[^\s<>&;-]+)+)/g,'<span style="white-space:nowrap">$1</span>');
+}
 function renderHistRows(){
   const list=$('#histList');if(!list)return;
   list.innerHTML='';
@@ -2505,7 +2508,7 @@ function renderHistRows(){
   }
   rows.forEach(r=>{
     const d=document.createElement('div');d.className='hrow';
-    d.innerHTML=`<div class="hp">${ar(pctOf(r))}٪</div><div class="ht"><div class="a">${r.title}${kindChip(r)}</div><div class="b">${ar(r.score)}/${ar(r.total)} · ${ARDATE(r.date)}</div></div>
+    d.innerHTML=`<div class="hp">${ar(pctOf(r))}٪</div><div class="ht"><div class="a">${histTitleHtml(r.title)}${kindChip(r)}</div><div class="b">${ar(r.score)}/${ar(r.total)} · ${ARDATE(r.date)}</div></div>
       <button class="btn sm ghost">الشهادة</button>`;
     const hb=d.querySelector('button');
     if(pctOf(r)>=70){hb.onclick=()=>showCert(r);}
