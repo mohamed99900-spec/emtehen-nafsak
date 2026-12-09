@@ -2635,7 +2635,7 @@ function correctionText(){
   const total=rec?rec.total:E.qs.length;
   const out=['تصحيح الامتحان — '+String(E.title||'')];
   out.push([subLabelNow(),(S.name||'الطالب').trim(),ARDATE(rec&&rec.date?rec.date:Date.now())].filter(Boolean).join(' · '));
-  out.push('الدرجة: '+ar(score)+' من '+ar(total)+' · '+ar(total?Math.round(score/total*100):0)+'٪');
+  out.push('الدرجة: '+ar(score)+' من '+ar(total)+' · '+ar(total?Math.round(score/total*100):0)+'٪'+(revFilterSummary()?' (الامتحان كله)':''));
   const idxs=revFilteredIndexes();
   if(!idxs.length)return '';
   if(revFilterSummary())out.push('\u2066'+revFilterSummary()+'\u2069');
@@ -2704,7 +2704,7 @@ function printExamCorrection(){
   sb.textContent=E.title||'';sheet.appendChild(sb);
   const meta=document.createElement('p');meta.className='meta';
   meta.textContent=(S.name||'الطالب').trim()+' · '+subLabelNow()+' · '+ARDATE(rec&&rec.date?rec.date:Date.now())+' · '+
-    ar(score)+' من '+ar(total)+' · '+ar(total?Math.round(score/total*100):0)+'٪';
+    ar(score)+' من '+ar(total)+' · '+ar(total?Math.round(score/total*100):0)+'٪'+(revFilterSummary()?' (الامتحان كله)':'');
   sheet.appendChild(meta);
   const idxs=revFilteredIndexes();
   if(!idxs.length)return false;
@@ -2766,7 +2766,7 @@ function printExamCorrection(){
   capc.colSpan=multiLesson?6:5;capc.dir='auto';
   capc.style.cssText='background:#fff;text-align:right;font-weight:700;font-size:11.5px;padding:4px 8px;unicode-bidi:isolate';
   capc.textContent=String(E.title||'')+' · '+(S.name||'الطالب').trim()+' · '+ar(score)+' من '+ar(total)+
-    ' · '+ar(total?Math.round(score/total*100):0)+'٪';
+    ' · '+ar(total?Math.round(score/total*100):0)+'٪'+(revFilterSummary()?' (الامتحان كله)':'');
   capr.appendChild(capc);th.appendChild(capr);
   const thr=document.createElement('tr');
   const headCols=multiLesson?['#','الدرس','السؤال','إجابتك','الإجابة الصحيحة','']:['#','السؤال','إجابتك','الإجابة الصحيحة',''];
