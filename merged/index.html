@@ -2677,6 +2677,31 @@ function shareResult(rec){
 /* ================= history ================= */
 /* The results log: search by lesson name, and order it by newest or by score. */
 let HIST_Q='',HIST_SORT=(LS.get('imt_hsort','new')||'new'),HIST_RANGE=(LS.get('imt_hrange','all')||'all');
+/* نوع الامتحان من المفتاح الحقيقي المسجّل في المحاولة: مفيش تخمين — ولو المفتاح مش معروف مفيش لافتة */
+function examKind(r){
+  const k=String((r&&r.key)||'');
+  if(!k)return '';
+  if(k.indexOf('lesson:')===0)return 'امتحان درس';
+  if(k.indexOf('unit:')===0)return 'امتحان وحدة';
+  if(k.indexOf('uerr:')===0)return 'أخطاء وحدة';
+  if(k==='final')return 'شامل';
+  if(k==='prefinal')return 'مراجعة شامل';
+  if(k==='quick')return 'تحدي سريع';
+  if(k==='todaymist')return 'غلطات النهاردة';
+  if(k==='oldmist')return 'أخطاء قديمة';
+  if(k==='hardmist')return 'أصعب الأسئلة';
+  if(k==='mistakes')return 'أخطاء';
+  if(k.indexOf('mistakes:')===0)return 'أخطاء درس';
+  if(k.indexOf('review:')===0)return 'مراجعة درس';
+  if(k.indexOf('ureview:')===0)return 'مراجعة وحدة';
+  if(k.indexOf('practice:')===0)return 'تدريب';
+  return '';
+}
+function kindChip(r){
+  const k=examKind(r);
+  if(!k)return '';
+  return '<span style="display:inline-block;margin-inline-start:6px;padding:1px 7px;border-radius:999px;font-size:10.5px;font-weight:700;color:#e8c87a;border:1px solid rgba(232,200,122,.3);background:rgba(232,200,122,.08);unicode-bidi:plaintext;vertical-align:middle">'+k+'</span>';
+}
 function histRows(){
   let rows=S.attempts.slice();
   const q=HIST_Q.trim();
@@ -2705,7 +2730,7 @@ function renderHistRows(){
   }
   rows.forEach(r=>{
     const d=document.createElement('div');d.className='hrow';
-    d.innerHTML=`<div class="hp">${ar(pctOf(r))}٪</div><div class="ht"><div class="a">${r.title}</div><div class="b">${ar(r.score)}/${ar(r.total)} · ${ARDATE(r.date)}</div></div>
+    d.innerHTML=`<div class="hp">${ar(pctOf(r))}٪</div><div class="ht"><div class="a">${r.title}${kindChip(r)}</div><div class="b">${ar(r.score)}/${ar(r.total)} · ${ARDATE(r.date)}</div></div>
       <button class="btn sm ghost">الشهادة</button>`;
     const hb=d.querySelector('button');
     if(pctOf(r)>=70){hb.onclick=()=>showCert(r);}
@@ -2740,12 +2765,12 @@ function printResults(){
   sheet.appendChild(meta);
   const tbl=document.createElement('table');
   const thead=document.createElement('thead'),hr=document.createElement('tr');
-  ['التاريخ','الامتحان','الدرجة','النسبة'].forEach(t=>{const th=document.createElement('th');th.textContent=t;hr.appendChild(th);});
+  ['التاريخ','الامتحان','النوع','الدرجة','النسبة'].forEach(t=>{const th=document.createElement('th');th.textContent=t;hr.appendChild(th);});
   thead.appendChild(hr);tbl.appendChild(thead);
   const tb=document.createElement('tbody');
   rows.forEach(r=>{
     const tr=document.createElement('tr');
-    [ARDATE(r.date),r.title,ar(r.score)+' من '+ar(r.total),ar(pctOf(r))+'٪'].forEach(v=>{
+    [ARDATE(r.date),r.title,examKind(r),ar(r.score)+' من '+ar(r.total),ar(pctOf(r))+'٪'].forEach(v=>{
       const td=document.createElement('td');td.textContent=v;tr.appendChild(td);
     });
     tb.appendChild(tr);
@@ -2800,11 +2825,11 @@ function printMistakes(){
 function histCsvText(rows){
   const sub=subLabelNow();
   const pad=n=>String(n).padStart(2,'0');
-  const out=[['التاريخ','المادة','الامتحان','الدرجة','من','النسبة','رقم الشهادة'].map(csvCell).join(',')];
+  const out=[['التاريخ','المادة','الامتحان','النوع','الدرجة','من','النسبة','رقم الشهادة'].map(csvCell).join(',')];
   rows.forEach(r=>{
     const d=new Date(r.date);
     const ds=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes());
-    out.push([ds,sub,r.title,r.score,r.total,pctOf(r),r.serial||''].map(csvCell).join(','));
+    out.push([ds,sub,r.title,examKind(r),r.score,r.total,pctOf(r),r.serial||''].map(csvCell).join(','));
   });
   return '\ufeff'+out.join('\r\n')+'\r\n';
 }
