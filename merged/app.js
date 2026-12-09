@@ -2344,7 +2344,7 @@ function certShareDone(e,rec,flash){
 $('#certShare').onclick=()=>{
   const rec=CERT||S.attempts[0];if(!rec)return;
   const b=$('#certShare');
-  const flash=m=>{if(!b._t0)b._t0=b.textContent;b.textContent=m;clearTimeout(b._t);b._t=setTimeout(()=>{b.textContent=b._t0;},2400);};
+  const flash=m=>{if(!b._t0)b._t0=b.textContent;b.textContent=(m==='النسخ مش متاح هنا'?'مش متاح':m);clearTimeout(b._t);b._t=setTimeout(()=>{b.textContent=b._t0;},2400);};
   const asText=()=>{
     try{if(navigator.share){navigator.share({text:shareText(rec)}).then(()=>flash('اتشاركت ✓')).catch(e=>{certShareDone(e,rec,flash);});return;}}catch(e){}
     shareCopy(shareText(rec),flash);
