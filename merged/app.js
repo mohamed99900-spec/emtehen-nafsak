@@ -305,7 +305,26 @@ function planItems(){
   const rows=LESSONS.map(l=>({l,best:bestLesson(l)}));
   const weak=rows.filter(r=>r.best!==null&&r.best<70).sort((a,b)=>a.best-b.best);
   const fresh=rows.filter(r=>r.best===null);
-  return weak.concat(fresh).slice(0,3);
+  let out=weak.concat(fresh).slice(0,3);
+  const tp=todayPlanLesson();
+  if(tp){
+    out=out.filter(r=>r.l.key!==tp.l.key);
+    const row=rows.find(r=>r.l.key===tp.l.key);
+    if(row)out.unshift(row);
+    out=out.slice(0,3);
+  }
+  return out;
+}
+/* the lesson that collected the most mistakes today, from real entry timestamps only */
+function todayPlanLesson(){
+  const pool=todayMistPool();
+  if(!pool.length)return null;
+  const by={};
+  pool.forEach(q=>{by[q.lesson]=(by[q.lesson]||0)+1;});
+  let title=null,bestN=0;
+  Object.keys(by).forEach(k=>{if(by[k]>bestN){title=k;bestN=by[k];}});
+  const l=LESSONS.find(x=>x.title===title);
+  return l?{l:l,n:bestN}:null;
 }
 function renderPlan(){
   const pc=$('#planCard');
@@ -314,11 +333,14 @@ function renderPlan(){
   if(!items.length){pc.innerHTML='';return;}
   pc.innerHTML='<div class="card unit open"><div class="head"><div class="dot"></div><div class="t"><h3>خطة النهاردة</h3><p>'+ar(items.length)+' دروس ابدأ بيهم</p></div></div><div class="lessons" style="display:block"></div></div>';
   const box=pc.querySelector('.lessons');
+  const tp=todayPlanLesson();
   items.forEach(r=>{
     const tried=r.best!==null;
+    const why=(tp&&tp.l.key===r.l.key)?cntPhrase(tp.n,'غلطة واحدة','غلطتين','غلطات','غلطة')+' النهاردة في الدرس ده':'';
+    const sub=[why,tried?'أفضل نتيجة '+ar(r.best)+'٪ · ذاكرها تاني':'لسه مبدأتهاش'].filter(Boolean).join(' · ');
     const row=document.createElement('div');
     row.className='lesson';
-    row.innerHTML='<div class="dot"></div><div class="lt"><div class="a">'+r.l.title+'</div><div class="b">'+(tried?'أفضل نتيجة '+ar(r.best)+'٪ · ذاكرها تاني':'لسه مبدأتهاش')+'</div></div><div class="badge '+(tried?'':'')+'">'+(tried?'ذاكر':'ابدأ')+'</div>';
+    row.innerHTML='<div class="dot"></div><div class="lt"><div class="a">'+r.l.title+'</div><div class="b">'+sub+'</div></div><div class="badge '+(tried?'':'')+'">'+(tried?'ذاكر':'ابدأ')+'</div>';
     row.onclick=()=>openLesson(r.l.key);
     box.appendChild(row);
   });
