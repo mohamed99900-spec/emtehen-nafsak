@@ -3457,7 +3457,7 @@ function renderHist(){
     [['all','الكل',hb.length],['7','آخر ٧ أيام',nIn(7*86400000)],['30','آخر ٣٠ يوم',nIn(30*86400000)]].forEach(c=>{
       const b=document.createElement('button');b.type='button';
       b.textContent=c[1]+' ('+ar(c[2])+')';
-      b.style.cssText=histChipStyle(c[0]===HIST_RANGE);
+      b.style.cssText=histChipStyle(c[0]===HIST_RANGE)+(!c[2]&&c[0]!==HIST_RANGE?'opacity:.45;border-color:rgba(232,200,122,.10);':'');
       b.onclick=()=>{HIST_RANGE=c[0];LS.set('imt_hrange',c[0]);renderHist();};
       rb.appendChild(b);
     });
@@ -3469,7 +3469,7 @@ function renderHist(){
      ['final','شامل',nk('final')],['mist','أخطاء',nk('mist')],['quick','تحدي',nk('quick')]].forEach(c=>{
       const b=document.createElement('button');b.type='button';
       b.textContent=c[1]+' ('+ar(c[2])+')';
-      b.style.cssText=histChipStyle(c[0]===HIST_KIND);
+      b.style.cssText=histChipStyle(c[0]===HIST_KIND)+(!c[2]&&c[0]!==HIST_KIND?'opacity:.45;border-color:rgba(232,200,122,.10);':'');
       b.onclick=()=>{HIST_KIND=c[0];LS.set('imt_hkind',c[0]);renderHist();};
       kb.appendChild(b);
     });
@@ -3484,7 +3484,7 @@ function renderHist(){
         const b=document.createElement('button');b.type='button';
         b.textContent=label+' ('+ar(cnt)+')';
         b.dir='auto';b.style.unicodeBidi='isolate';
-        b.style.cssText=histChipStyle(HIST_LF===val)+'unicode-bidi:isolate;max-width:100%;font-size:11.5px;padding:5px 10px;'+(cnt===0&&HIST_LF!==val?'opacity:.45;':'');
+        b.style.cssText=histChipStyle(HIST_LF===val)+'unicode-bidi:isolate;max-width:100%;font-size:11.5px;padding:5px 10px;'+(cnt===0&&HIST_LF!==val?'opacity:.45;border-color:rgba(232,200,122,.10);':'');
         b.onclick=()=>{HIST_LF=val;renderHist();};
         lbx.appendChild(b);
       };
